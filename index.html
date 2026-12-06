@@ -2166,7 +2166,48 @@
 
         const LOCAL_SIGNATURE = localSignature();
 
+        function decodeBase64Utf8(encoded) {
+          const binary = atob((encoded || '').replace(/\s/g, ''));
+          const bytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+          return new TextDecoder('utf-8').decode(bytes);
+        }
+
+        /**
+         * Contenu du fichier distant, sans cache.
+         * 1) API GitHub (source autoritative, réponse non mise en cache par un CDN).
+         * 2) Repli sur le fichier brut horodaté (?t=) si l'API est indisponible.
+         */
         async function fetchRemoteIndex() {
+          const owner = UPDATE.owner;
+          const repo = UPDATE.repo;
+          const branch = UPDATE.branch;
+          const apiUrl =
+            'https://api.github.com/repos/' +
+            encodeURIComponent(owner) +
+            '/' +
+            encodeURIComponent(repo) +
+            '/contents/index.html?ref=' +
+            encodeURIComponent(branch) +
+            '&t=' +
+            Date.now();
+
+          try {
+            const response = await fetch(apiUrl, {
+              cache: 'no-store',
+              headers: { Accept: 'application/vnd.github+json' },
+            });
+            if (response.ok) {
+              const data = await response.json();
+              if (data && typeof data.content === 'string') {
+                const html = decodeBase64Utf8(data.content);
+                if (parseVersion(html)) return html;
+              }
+            }
+          } catch {
+            /* on tente le fichier brut ci-dessous */
+          }
+
           const response = await fetch(rawIndexUrl(), { cache: 'no-store' });
           if (!response.ok) throw new Error('GitHub a répondu ' + response.status);
           const html = await response.text();
