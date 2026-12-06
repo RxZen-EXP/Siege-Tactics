@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- Version de l'application : comparée à celle du dépôt GitHub au démarrage -->
-    <meta name="siege-version" content="1.1.0" />
+    <meta name="siege-version" content="1.1.1" />
     <title>Siege Tactics — Hub méta R6</title>
     <link
       rel="icon"
@@ -1018,7 +1018,393 @@
 
       @media (prefers-reduced-motion: reduce) {
         * { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+      }      /* ===================================================================
+         OPÉRATEURS — grille d'icônes & fiche détaillée
+         =================================================================== */
+      .ops-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: linear-gradient(180deg, var(--panel), var(--bg-2));
       }
+
+      .ops-bar p {
+        flex: 1 1 220px;
+        margin: 0;
+        font-family: var(--mono);
+        font-size: 0.64rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted-2);
+      }
+
+      .role-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+      .role-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 10px;
+        border: 1px solid var(--line);
+        border-radius: 3px;
+        background: #11141a;
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.63rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+      }
+
+      .role-chip:hover { border-color: var(--line-strong); color: var(--text); }
+
+      .role-chip.is-active {
+        border-color: rgba(225, 29, 46, 0.55);
+        background: var(--r6-red-soft);
+        color: #ff8a94;
+      }
+
+      .role-chip span { color: var(--muted-2); font-size: 0.6rem; }
+
+      .ops-wrap { display: grid; gap: 20px; }
+
+      .ops-block-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 9px;
+        padding-bottom: 7px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .ops-block-head h3 { margin: 0; font-size: 0.72rem; letter-spacing: 0.16em; color: var(--text); }
+
+      .agent-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+        gap: 8px;
+      }
+
+      .op-tile {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 7px;
+        padding: 11px 5px 8px;
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        background: linear-gradient(180deg, #13161c, #0b0d11);
+        color: var(--muted);
+        cursor: pointer;
+        transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease, color 0.15s ease;
+      }
+
+      .op-tile:hover,
+      .op-tile:focus-visible {
+        border-color: var(--r6-red);
+        background: linear-gradient(180deg, #1a1216, #0d0f13);
+        color: var(--text);
+        transform: translateY(-2px);
+        outline: none;
+      }
+
+      .op-tile.defense:hover,
+      .op-tile.defense:focus-visible { border-color: #5b90c9; background: linear-gradient(180deg, #121821, #0d0f13); }
+
+      .op-tile .op-emblem { width: 46px; height: 46px; display: block; }
+
+      .op-tile .op-name {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 0.67rem;
+        letter-spacing: 0.03em;
+        color: inherit;
+      }
+
+      .op-tile.defense .op-emblem .emblem-frame { stroke: #3f5a78; }
+
+      /* --- Fiche opérateur --- */
+      .modal-dossier { width: min(920px, 100%); max-height: min(92vh, 960px); }
+
+      .modal-dossier .modal-head { gap: 8px; }
+
+      .dossier { display: flex; flex-direction: column; gap: 16px; }
+
+      .dossier-head {
+        position: relative;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        background: #0b0d11;
+      }
+
+      .dossier-head .op-portrait { display: block; width: 100%; height: 200px; }
+
+      .dossier-head::after {
+        content: '';
+        position: absolute;
+        inset: auto 0 0 0;
+        height: 52%;
+        background: linear-gradient(180deg, rgba(11, 13, 17, 0) 0%, rgba(11, 13, 17, 0.8) 86%);
+        pointer-events: none;
+      }
+
+      .dossier-id { position: absolute; left: 16px; right: 16px; bottom: 12px; z-index: 1; }
+
+      .dossier-id h3 {
+        margin: 0 0 4px;
+        font-size: 1.35rem;
+        letter-spacing: 0.02em;
+        color: #fff;
+        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+      }
+
+      .dossier-roles { display: flex; flex-wrap: wrap; gap: 5px; }
+
+      .dossier-side {
+        position: absolute;
+        z-index: 1;
+        top: 12px;
+        left: 16px;
+      }
+
+      .hairline {
+        position: relative;
+        height: 1px;
+        border: 0;
+        margin: 0;
+        background: linear-gradient(90deg, rgba(53, 60, 70, 0) 0%, var(--line-strong) 14%, var(--line-strong) 86%, rgba(53, 60, 70, 0) 100%);
+      }
+
+      .hairline::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: -2px;
+        width: 5px;
+        height: 5px;
+        background: var(--r6-red);
+        transform: translateX(-50%) rotate(45deg);
+      }
+
+      .hairline.soft { background: linear-gradient(90deg, rgba(38, 43, 51, 0) 0%, var(--line) 24%, var(--line) 76%, rgba(38, 43, 51, 0) 100%); }
+      .hairline.soft::after { display: none; }
+
+      .dossier-section { display: flex; flex-direction: column; gap: 10px; }
+
+      .dossier-section > h4 {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        font-family: var(--mono);
+        font-size: 0.66rem;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .dossier-section > h4::before {
+        content: '';
+        width: 3px;
+        height: 12px;
+        background: var(--r6-red);
+      }
+
+      .wpn-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+
+      .wpn-tab {
+        padding: 7px 12px;
+        border: 1px solid var(--line);
+        border-radius: 3px;
+        background: #10131a;
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.68rem;
+        letter-spacing: 0.04em;
+        cursor: pointer;
+        transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+      }
+
+      .wpn-tab:hover { border-color: var(--line-strong); color: var(--text); }
+
+      .wpn-tab[aria-pressed='true'] {
+        border-color: var(--r6-red);
+        background: var(--r6-red-soft);
+        color: #fff;
+      }
+
+      .wpn-fig {
+        display: grid;
+        place-items: center;
+        padding: 14px 12px;
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        background:
+          linear-gradient(rgba(38, 43, 51, 0.35) 1px, transparent 1px) 0 0 / 100% 22px,
+          linear-gradient(90deg, rgba(38, 43, 51, 0.35) 1px, transparent 1px) 0 0 / 22px 100%,
+          radial-gradient(120% 130% at 50% 0%, #161a21, #0a0c10);
+      }
+
+      .wpn-fig svg { display: block; width: min(100%, 430px); height: auto; }
+
+      .wpn-fig figcaption {
+        margin-top: 8px;
+        font-family: var(--mono);
+        font-size: 0.6rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted-2);
+      }
+
+      .att-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+        gap: 8px;
+      }
+
+      .att-group {
+        padding: 9px 11px;
+        border: 1px solid var(--line);
+        border-left: 2px solid var(--line-strong);
+        border-radius: 3px;
+        background: #0f1217;
+      }
+
+      .att-group h5 {
+        margin: 0 0 6px;
+        font-family: var(--mono);
+        font-size: 0.6rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted-2);
+      }
+
+      .att-group ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; }
+
+      .att-group li {
+        position: relative;
+        padding-left: 11px;
+        font-size: 0.76rem;
+        color: #c3c9d2;
+      }
+
+      .att-group li::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0.52em;
+        width: 4px;
+        height: 1px;
+        background: var(--muted-2);
+      }
+
+      .att-group li.none { color: var(--muted-2); font-style: italic; }
+
+      .gadget-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }
+
+      .gadget-btn {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        background: #10131a;
+        text-align: left;
+        cursor: pointer;
+        transition: border-color 0.15s ease, background 0.15s ease;
+      }
+
+      .gadget-btn:hover { border-color: var(--line-strong); background: #14181f; }
+
+      .gadget-btn[aria-pressed='true'] { border-color: rgba(225, 29, 46, 0.5); background: var(--r6-red-soft); }
+
+      .gadget-btn strong { font-size: 0.8rem; color: var(--text); font-weight: 600; }
+
+      .gadget-btn span { font-size: 0.74rem; line-height: 1.4; color: var(--muted); }
+
+      .primary-gadget {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 13px 14px;
+        border: 1px solid var(--line);
+        border-left: 2px solid var(--r6-red);
+        border-radius: 4px;
+        background: linear-gradient(180deg, var(--panel-2), #0d1015);
+      }
+
+      .primary-gadget strong { font-size: 0.9rem; color: var(--text); }
+      .primary-gadget p { margin: 0; font-size: 0.8rem; line-height: 1.5; color: #c3c9d2; }
+
+      .meta-panel {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 14px;
+        border: 1px solid rgba(225, 29, 46, 0.35);
+        border-radius: 4px;
+        background: linear-gradient(180deg, rgba(225, 29, 46, 0.08), rgba(10, 11, 13, 0.4));
+      }
+
+      .meta-panel[hidden] { display: none; }
+
+      .meta-row {
+        display: grid;
+        grid-template-columns: 118px 1fr;
+        gap: 10px;
+        align-items: baseline;
+        padding-bottom: 8px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .meta-row:last-of-type { border-bottom: 0; padding-bottom: 0; }
+
+      .meta-row dt {
+        font-family: var(--mono);
+        font-size: 0.6rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted-2);
+      }
+
+      .meta-row dd { margin: 0; font-size: 0.8rem; color: var(--text); }
+
+      .meta-row dd em {
+        display: block;
+        margin-top: 3px;
+        font-style: normal;
+        font-family: var(--mono);
+        font-size: 0.66rem;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+      }
+
+      .meta-tips { margin: 0; font-size: 0.8rem; line-height: 1.6; color: #c3c9d2; }
+
+      .meta-toggle[aria-pressed='true'] {
+        border-color: var(--r6-red);
+        background: var(--r6-red);
+        color: #fff;
+      }
+
+      @media (max-width: 620px) {
+        .agent-grid { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; }
+        .op-tile { padding: 9px 4px 7px; }
+        .op-tile .op-emblem { width: 38px; height: 38px; }
+        .dossier-head .op-portrait { height: 158px; }
+        .meta-row { grid-template-columns: 1fr; gap: 3px; }
+        .att-grid { grid-template-columns: 1fr; }
+      }
+
     </style>
   </head>
   <body>
@@ -1125,9 +1511,8 @@
             <div>
               <h1>Opérateurs</h1>
               <p class="sub">
-                Rôles, synergies, forces et faiblesses, picks &amp; bans. Les fiches sont générées par
-                l'IA puis recoupées avec les sources officielles : chaque élément porte son niveau de
-                certitude.
+                Les 78 agents dans l’ordre officiel de sortie. Clique une icône pour ouvrir la fiche :
+                armes, accessoires compatibles, gadgets et meilleur loadout de la méta en cours.
               </p>
             </div>
             <div class="segmented" id="agentSide">
@@ -1137,14 +1522,15 @@
             </div>
           </div>
 
-          <div class="ai-bar">
-            <p><strong>Génération IA vérifiée</strong> — le modèle produit les fiches, puis une passe de vérification croise chaque affirmation avec les sources Ubisoft avant affichage.</p>
-            <span class="badge" data-gen-state="operators">Données locales</span>
-            <button class="btn btn-sm btn-primary" data-generate="operators" type="button">Générer avec l'IA</button>
+          <div class="ops-bar">
+            <span class="badge badge-red" id="opsSeason">Y11S4 · Vital Signal</span>
+            <p><span id="opsCount">78 agents · 118 armes</span> · 9 rôles officiels Ubisoft</p>
           </div>
 
-          <input class="input" id="agentSearch" type="search" placeholder="Rechercher un agent, un rôle, une synergie…" />
-          <div class="grid cards" id="agentGrid"></div>
+          <div class="role-chips" id="agentRoles"></div>
+
+          <input class="input" id="agentSearch" type="search" placeholder="Rechercher un agent, un rôle, un gadget…" />
+          <div class="ops-wrap" id="agentGrid"></div>
         </section>
 
         <!-- ---------- CARTES ---------- -->
@@ -1282,7 +1668,7 @@
               <h1>Paramètres</h1>
               <p class="sub">Application, mises à jour et connexion de l'assistant tactique.</p>
             </div>
-            <span class="badge" id="versionBadge">v1.1.0</span>
+            <span class="badge" id="versionBadge">v1.1.1</span>
           </div>
 
           <div class="panel">
@@ -1294,7 +1680,7 @@
             <div class="settings-row">
               <button class="btn" id="settingsCheck" type="button">Vérifier les mises à jour</button>
               <span class="update-status">
-                <span class="dot-state" id="updateDot"></span><span id="updateState">v1.1.0</span>
+                <span class="dot-state" id="updateDot"></span><span id="updateState">v1.1.1</span>
               </span>
             </div>
           </div>
@@ -1398,7 +1784,7 @@
       <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="changelogTitle">
         <header class="modal-head">
           <h2 id="changelogTitle">Journal</h2>
-          <span class="badge" id="changelogRange">v1.0.0 → v1.1.0</span>
+          <span class="badge" id="changelogRange">v1.0.0 → v1.1.1</span>
           <button class="icon-btn" id="changelogClose" type="button" aria-label="Fermer" style="width: 36px; height: 36px">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="square" />
@@ -1416,6 +1802,17 @@
     </div>
 
     <div class="toast" id="toast" hidden></div>
+
+    <div class="modal-backdrop" id="opModal" hidden>
+      <div class="modal modal-dossier" role="dialog" aria-modal="true" aria-labelledby="opModalTitle">
+        <header class="modal-head">
+          <h2 id="opModalTitle">Fiche opérateur</h2>
+          <button class="btn btn-sm meta-toggle" id="opMetaBtn" type="button" aria-pressed="false">Méta</button>
+          <button class="icon-btn" id="opModalClose" type="button" aria-label="Fermer" style="width: 36px; height: 36px">✕</button>
+        </header>
+        <div class="modal-body" id="opModalBody"></div>
+      </div>
+    </div>
 
     <script>
       /* =====================================================================
@@ -1778,54 +2175,514 @@
            et doivent venir des Designer's Notes.
            =================================================================== */
 
-        const AGENTS = [
-          /* --- Attaquants --- */
-          { name: 'Ash', org: 'FBI SWAT', side: 'attack', roles: ['Entrée', 'Déblaiement'], up: 'Très rapide, casse les angles et ouvre des lignes par le haut', down: 'Peu d’utilité d’équipe, dépend du premier duel', syn: 'Finka, Zofia, Thermite', counter: 'Frost, Lesion, cams de Valkyrie' },
-          { name: 'Sledge', org: 'SAS', side: 'attack', roles: ['Soft breach', 'Verticalité'], up: 'Ouvre planchers et murs mous sans se exposer, excellent en vertical play', down: 'Silencieux mais lent, pas de hard breach', syn: 'Buck, Lion, Thatcher', counter: 'Kapkan, Maestro, cams d’Oryx' },
-          { name: 'Thermite', org: 'FBI SWAT', side: 'attack', roles: ['Hard breach', 'Support'], up: 'Ouvre de grandes surfaces renforcées, indispensable sur sites sans alternative', down: 'Lent, gadget ciblable pendant la pose', syn: 'Thatcher, Kali, Ace', counter: 'Bandit, Kaid, Mute' },
-          { name: 'Thatcher', org: 'SAS', side: 'attack', roles: ['Anti-gadget', 'Support'], up: 'Neutralise les gadgets de denial avant la brèche', down: 'Utilité limitée quand la défense n’a pas de hard denial', syn: 'Thermite, Hibana, Ace', counter: 'Mute (jammers), Maestro' },
-          { name: 'Twitch', org: 'GIGN', side: 'attack', roles: ['Recon', 'Anti-gadget'], up: 'Détruit les gadgets à distance, très forte en début de manche', down: 'Drone fragile, présence humaine réduite', syn: 'Thermite, Ace, Montagne', counter: 'Mute, Mozzie, Maestro' },
-          { name: 'Montagne', org: 'GIGN', side: 'attack', roles: ['Bouclier', 'Info'], up: 'Crée de l’espace et donne de l’info sans exposer le corps', down: 'Peu létal seul, vulnérable aux flancs', syn: 'Twitch, Dokkaebi, Lion', counter: 'Caveira, Smoke, impacts' },
-          { name: 'Hibana', org: 'SAT', side: 'attack', roles: ['Hard breach', 'Entrée'], up: 'Ouvre à distance, plusieurs charges, excellente en solo queue', down: 'Brèche étroite, doit souvent passer en premier', syn: 'Thatcher, Finka, Nomad', counter: 'Kaid, Bandit, Wamai' },
-          { name: 'Buck', org: 'JTF2', side: 'attack', roles: ['Soft breach', 'Verticalité'], up: 'Ouvre plafonds et planchers instantanément, très bon en vertical', down: 'Recul important, peu d’outils anti-gadget', syn: 'Sledge, Lion, Nomad', counter: 'Kapkan, Lesion, cams' },
-          { name: 'Zofia', org: 'GROM', side: 'attack', roles: ['Entrée', 'Anti-gadget'], up: 'Stun + impacts, très polyvalente en prise d’angle', down: 'Deux gadgets limités, pas de hard breach', syn: 'Ash, Finka, Thermite', counter: 'Jäger (ADS), Wamai' },
-          { name: 'Ace', org: 'NIGHTHAVEN', side: 'attack', roles: ['Hard breach', 'Support'], up: 'Hard breach à distance, très fiable en solo, ouvre vite', down: 'Charges partielles, sensible au denial actif', syn: 'Thatcher, Twitch, Nomad', counter: 'Bandit, Kaid, Mute' },
-          { name: 'Maverick', org: 'GSG 9', side: 'attack', roles: ['Hard breach', 'Angle'], up: 'Ouvre des lignes même sur murs doublement renforcés', down: 'Brèches étroites, exige de la précision', syn: 'Thermite, Dokkaebi, Lion', counter: 'Kaid, Maestro, cams' },
-          { name: 'Nomad', org: 'GIGR', side: 'attack', roles: ['Flank watch', 'Denial'], up: 'Sécurise les flancs et coupe les rotations', down: 'Peu de puissance de feu, gadgets limités', syn: 'Thermite, Ace, Montagne', counter: 'Maestro, Solis' },
-          { name: 'Dokkaebi', org: '707th SMB', side: 'attack', roles: ['Info', 'Roam clear'], up: 'Révèle les défenseurs et coupe les cams, excellente pour roam clear', down: 'Fragile, valeur dépendante de l’info', syn: 'Lion, Montagne, Maverick', counter: 'Mute, Solis, Vigil' },
-          { name: 'Lion', org: 'GIGN', side: 'attack', roles: ['Info', 'Contrôle'], up: 'Onde globale qui fige les rotations et sécurise l’execute', down: 'Facilement contourné par un défenseur immobile', syn: 'Dokkaebi, Thermite, Montagne', counter: 'Mute, Vigil' },
-          { name: 'Finka', org: 'CBRN', side: 'attack', roles: ['Support', 'Boost'], up: 'Boost global, soigne et accélère les reprises d’angle', down: 'Peut aider la défense, soin limité', syn: 'Ash, Zofia, Buck', counter: 'Lesion (gu), Caveira' },
-          { name: 'Amaru', org: 'APCA', side: 'attack', roles: ['Entrée', 'Verticalité'], up: 'Entre par les fenêtres hautes et surprend les setups', down: 'Très risquée si le point d’entrée est tenu', syn: 'Finka, Montagne, Zofia', counter: 'Frost, Kapkan, cams' },
-          { name: 'Flores', org: 'GARRA', side: 'attack', roles: ['Anti-gadget', 'Déblaiement'], up: 'Détruit à distance les gadgets et les shields', down: 'Deux drones seulement, contrôle limité', syn: 'Thatcher, Ace, Twitch', counter: 'Mute, Mozzie, Jäger' },
-          { name: 'Osa', org: 'NIGHTHAVEN', side: 'attack', roles: ['Bouclier', 'Info'], up: 'Pare-balles transparent, très bon pour prendre un angle tenu', down: 'Immobile et ciblable sur les flancs', syn: 'Dokkaebi, Thermite, Lion', counter: 'Caveira, impacts, Smoke' },
-          { name: 'Ram', org: 'SIERRA', side: 'attack', roles: ['Déblaiement', 'Verticalité'], up: 'Détruit planchers et murs mous à grande échelle', down: 'Longue mise en place, bruyante', syn: 'Lion, Dokkaebi, Thatcher', counter: 'Kapkan, Lesion, cams' },
-          { name: 'Deimos', org: 'NIGHTHAVEN', side: 'attack', roles: ['Traque', 'Entrée'], up: 'Traque un défenseur en continu et facilite le roam clear', down: 'Révèle sa position, jeu de duel imposé', syn: 'Dokkaebi, Lion, Nomad', counter: 'Vigil, Solis, Caveira' },
+        const OPS_DB = {"season":{"code":"Y11S4","name":"Vital Signal","nameFr":"Opération Vital Signal","date":"2026-12-01","verified":true,"highlights":["Aucun nouvel agent : Doc reçoit son remaster (E-Heal Monitor à la place du pistolet stimulant).","Nouvelle arme : MBZ-19 (SMG, 33 dégâts, 750 c/min, chargeur 64) pour Jäger, Warden et Thunderbird.","Nerf ACS12 : 69 → 45 dégâts, chargeur 30 → 20, 6 chargeurs ; nerf TCSG12 : 75 → 50 dégâts.","Buff Thunderbird : 4 stations Kóna, recharge 10 s, purge étourdissement/commotion.","Bank retravaillée, Yacht/Favela/Tower modernisées ; Ranked scindé Solo/Duo et Flex."]},"roles":[{"en":"Breach","fr":"Brèche","short":"Perçage","side":"attack","desc":"Ouvre les murs renforcés, les trappes et les surfaces dures pour créer la voie d'entrée."},{"en":"Front Line","fr":"Première ligne","short":"Première ligne","side":"attack","desc":"Premier dans le bâtiment : prend l'espace, gagne les duels rapprochés et fixe les défenseurs."},{"en":"Map Control","fr":"Contrôle de la carte","short":"Contrôle de carte","side":"attack","desc":"Coupe les rotations et les flancs pour verrouiller une zone autour du site."},{"en":"Anti-Entry","fr":"Anti-intrusion","short":"Anti-entrée","side":"defense","desc":"Rend l'entrée coûteuse : ralentit, blesse ou bloque l'assaillant sur les seuils."},{"en":"Crowd Control","fr":"Contrôle des foules","short":"Contrôle de foule","side":"defense","desc":"Désorganise un groupe : gaze, feu, onde, ralentissement, aveuglement."},{"en":"Trapper","fr":"Piégeur","short":"Piégeur","side":"defense","desc":"Pose des pièges passifs qui punissent une entrée ou une rotation non vérifiée."},{"en":"Intel","fr":"Renseignements","short":"Renseignement","side":"both","desc":"Révèle les positions, les gadgets ou les mouvements de l'adversaire."},{"en":"Support","fr":"Assistance","short":"Assistance","side":"both","desc":"Soutient l'équipe : soins, munitions, réapparition, drones, camouflage."},{"en":"Anti-Gadget","fr":"Anti-gadget","short":"Anti-gadget","side":"both","desc":"Détruit, pirate ou neutralise les gadgets adverses."}],"classes":{"AR":{"fr":"Fusil d'assaut"},"SMG":{"fr":"Mitraillette"},"LMG":{"fr":"Fusil-mitrailleur"},"DMR":{"fr":"Fusil de sniper"},"Shotgun":{"fr":"Fusil à pompe"},"Pistol":{"fr":"Pistolet"},"Revolver":{"fr":"Revolver"},"MachinePistol":{"fr":"Pistolet-mitrailleur"},"Shield":{"fr":"Bouclier"}},"weapons":{"417":{"cls":"DMR","sights":["Iron Sight","1x","Magnified","Telescopic"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake"],"grips":["Vertical Grip","Angled Grip","Horizontal Grip"],"under":["Laser Sight"]},".44 Mag Semi-Auto":{"cls":"Pistol","sights":["1x","Magnified"],"barrels":[],"grips":[],"under":["Laser Sight"]},".44 Vendetta":{"cls":"Revolver","sights":["1x"],"barrels":[],"grips":[],"under":[]},"1911 TACOPS":{"cls":"Pistol","sights":[],"barrels":["Suppressor","Muzzle Brake"],"grips":[],"under":["Laser Sight"]},"416-C Carbine":{"cls":"AR","sights":["1x"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip"],"under":["Laser Sight"]},"5.7 USG":{"cls":"Pistol","sights":["1x"],"barrels":["Suppressor","Muzzle Brake"],"grips":[],"under":["Laser Sight"]},"552 Commando":{"cls":"AR","sights":["Iron Sight","1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip","Horizontal Grip"],"under":["Laser Sight"]},"556xi":{"cls":"AR","sights":["Iron Sight","1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake"],"grips":["Vertical Grip","Angled Grip","Horizontal Grip"],"under":["Laser Sight"]},"6P41":{"cls":"LMG","sights":["Iron Sight","1x","Magnified"],"barrels":["Suppressor","Flash Hider"],"grips":["Vertical Grip","Horizontal Grip"],"under":["Laser Sight"]},"9mm C1":{"cls":"SMG","sights":["1x"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip"],"under":["Laser Sight"]},"9x19VSN":{"cls":"SMG","sights":["1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip"],"under":["Laser Sight"]},"ACS12":{"cls":"Shotgun","sights":["1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip"],"under":["Laser Sight"]},"AK-12":{"cls":"AR","sights":["Iron Sight","1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake"],"grips":["Vertical Grip","Angled Grip","Horizontal Grip"],"under":["Laser Sight"]},"AK-74M":{"cls":"AR","sights":["1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip","Horizontal Grip"],"under":["Laser Sight"]},"ALDA 5.56":{"cls":"LMG","sights":["1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip"],"under":["Laser Sight"]},"AR-15.50":{"cls":"AR","sights":["Iron Sight","1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip","Horizontal Grip"],"under":["Laser Sight"]},"AR33":{"cls":"AR","sights":["Iron Sight","1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake"],"grips":["Vertical Grip","Angled Grip","Horizontal Grip"],"under":["Laser Sight"]},"ARX200":{"cls":"AR","sights":["1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake"],"grips":["Vertical Grip","Angled Grip","Horizontal Grip"],"under":["Laser Sight"]},"AUG A2":{"cls":"AR","sights":["Iron Sight","1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip"],"under":["Laser Sight"]},"AUG A3":{"cls":"SMG","sights":["1x"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip"],"under":["Laser Sight"]},"Bailiff 410":{"cls":"Revolver","sights":["1x"],"barrels":[],"grips":[],"under":["Laser Sight"]},"Ballistic Shield":{"cls":"Shield","sights":[],"barrels":[],"grips":[],"under":[]},"Bearing 9":{"cls":"Machine Pistol","sights":["Iron Sight","1x"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":[],"under":["Laser Sight"]},"BOSG.12.2":{"cls":"Shotgun","sights":["Iron Sight","1x","Magnified"],"barrels":[],"grips":["Vertical Grip","Angled Grip","Horizontal Grip"],"under":["Laser Sight"]},"C75 Auto":{"cls":"Machine Pistol","sights":["1x"],"barrels":["Suppressor","Compensator","Muzzle Brake"],"grips":[],"under":["Laser Sight"]},"C7E":{"cls":"AR","sights":["Iron Sight","1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake"],"grips":["Vertical Grip","Angled Grip","Horizontal Grip"],"under":["Laser Sight"]},"C8-SFW":{"cls":"AR","sights":["Iron Sight","1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":[],"under":["Laser Sight"]},"CAMRS":{"cls":"DMR","sights":["Iron Sight","1x","Magnified","Telescopic"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake"],"grips":["Vertical Grip","Angled Grip","Horizontal Grip"],"under":["Laser Sight"]},"CCE Shield MK2":{"cls":"Shield","sights":[],"barrels":[],"grips":[],"under":[]},"Commando 9":{"cls":"AR","sights":["1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip"],"under":["Laser Sight"]},"CSRX 300":{"cls":"DMR","sights":[],"barrels":[],"grips":[],"under":[]},"D-50":{"cls":"Pistol","sights":["1x"],"barrels":["Suppressor","Muzzle Brake"],"grips":[],"under":["Laser Sight"]},"DP27":{"cls":"LMG","sights":["1x"],"barrels":[],"grips":[],"under":["Laser Sight"]},"F2":{"cls":"AR","sights":["Iron Sight","1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip","Horizontal Grip"],"under":["Laser Sight"]},"F90":{"cls":"AR","sights":["1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake"],"grips":["Vertical Grip","Angled Grip","Horizontal Grip"],"under":["Laser Sight"]},"FMG-9":{"cls":"SMG","sights":["1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip","Horizontal Grip"],"under":["Laser Sight"]},"FO-12":{"cls":"Shotgun","sights":["1x"],"barrels":[],"grips":[],"under":["Laser Sight"]},"G36C":{"cls":"AR","sights":["Iron Sight","1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip","Horizontal Grip"],"under":["Laser Sight"]},"G52-Tactical Shield":{"cls":"Shield","sights":[],"barrels":[],"grips":[],"under":[]},"G8A1":{"cls":"LMG","sights":["Iron Sight","1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake"],"grips":["Vertical Grip","Angled Grip","Horizontal Grip"],"under":["Laser Sight"]},"Glaive-12":{"cls":"Shotgun","sights":["1x","Magnified"],"barrels":["Suppressor"],"grips":[],"under":["Laser Sight"]},"Gonne-6":{"cls":"Pistol","sights":[],"barrels":[],"grips":[],"under":[]},"GSh-18":{"cls":"Pistol","sights":["1x"],"barrels":["Suppressor","Compensator","Muzzle Brake"],"grips":[],"under":["Laser Sight"]},"ITA12L":{"cls":"Shotgun","sights":["Iron Sight","1x"],"barrels":["Suppressor","Extended Barrel"],"grips":[],"under":["Laser Sight"]},"ITA12S":{"cls":"Shotgun","sights":["Iron Sight","1x"],"barrels":[],"grips":[],"under":["Laser Sight"]},"K1A":{"cls":"SMG","sights":["1x"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip"],"under":["Laser Sight"]},"Keratos .357":{"cls":"Revolver","sights":[],"barrels":["Muzzle Brake"],"grips":[],"under":["Laser Sight"]},"L85A2":{"cls":"AR","sights":["Iron Sight","1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake"],"grips":["Vertical Grip","Horizontal Grip"],"under":["Laser Sight"]},"LE ROC SHIELD":{"cls":"Shield","sights":[],"barrels":[],"grips":[],"under":[]},"LFP586":{"cls":"Pistol","sights":[],"barrels":[],"grips":[],"under":["Laser Sight"]},"LMG-E":{"cls":"LMG","sights":["Iron Sight","1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake"],"grips":["Vertical Grip","Horizontal Grip"],"under":["Laser Sight"]},"Luison":{"cls":"Pistol","sights":[],"barrels":[],"grips":[],"under":["Laser Sight"]},"M1014":{"cls":"Shotgun","sights":["Iron Sight","1x"],"barrels":[],"grips":[],"under":["Laser Sight"]},"M12":{"cls":"SMG","sights":["1x"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip"],"under":["Laser Sight"]},"M249":{"cls":"LMG","sights":["Iron Sight","1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake"],"grips":["Vertical Grip","Horizontal Grip"],"under":["Laser Sight"]},"M249 SAW":{"cls":"LMG","sights":["1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake"],"grips":["Vertical Grip","Horizontal Grip"],"under":["Laser Sight"]},"M4":{"cls":"AR","sights":["Iron Sight","1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip","Horizontal Grip"],"under":["Laser Sight"]},"M45 MEUSOC":{"cls":"Pistol","sights":["1x"],"barrels":["Suppressor","Muzzle Brake"],"grips":[],"under":["Laser Sight"]},"M590A1":{"cls":"Shotgun","sights":["Iron Sight","1x"],"barrels":["Suppressor","Extended Barrel"],"grips":[],"under":["Laser Sight"]},"M762":{"cls":"AR","sights":["Iron Sight","1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake"],"grips":["Vertical Grip","Angled Grip","Horizontal Grip"],"under":["Laser Sight"]},"M870":{"cls":"Shotgun","sights":["1x"],"barrels":["Suppressor","Extended Barrel"],"grips":[],"under":["Laser Sight"]},"MBZ-19":{"cls":"SMG","sights":["1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip"],"under":["Laser Sight"]},"Mk 14 EBR":{"cls":"DMR","sights":["Iron Sight","1x","Magnified","Telescopic"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip","Horizontal Grip"],"under":["Laser Sight"]},"Mk1 9mm":{"cls":"Pistol","sights":["1x"],"barrels":["Suppressor","Muzzle Brake"],"grips":[],"under":["Laser Sight"]},"Mk17 CQB":{"cls":"AR","sights":["Iron Sight","1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip","Horizontal Grip"],"under":["Laser Sight"]},"MP5":{"cls":"SMG","sights":["1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip"],"under":["Laser Sight"]},"MP5K":{"cls":"SMG","sights":["1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip"],"under":["Laser Sight"]},"MP5SD":{"cls":"SMG","sights":["1x","Magnified"],"barrels":[],"grips":["Vertical Grip","Angled Grip"],"under":["Laser Sight"]},"MP7":{"cls":"SMG","sights":["1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip","Horizontal Grip"],"under":["Laser Sight"]},"MPX":{"cls":"SMG","sights":["1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip"],"under":["Laser Sight"]},"Mx4 Storm":{"cls":"SMG","sights":["1x"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip"],"under":["Laser Sight"]},"OTs-03":{"cls":"DMR","sights":["Iron Sight","1x"],"barrels":["Suppressor","Muzzle Brake"],"grips":["Vertical Grip","Angled Grip","Horizontal Grip"],"under":["Laser Sight"]},"P-10C":{"cls":"Pistol","sights":["1x"],"barrels":["Suppressor","Muzzle Brake"],"grips":[],"under":["Laser Sight"]},"P10 RONI":{"cls":"SMG","sights":["1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip"],"under":["Laser Sight"]},"P12":{"cls":"Pistol","sights":["1x"],"barrels":["Suppressor","Muzzle Brake"],"grips":[],"under":["Laser Sight"]},"P226 Mk 25":{"cls":"Pistol","sights":["1x"],"barrels":["Suppressor","Muzzle Brake"],"grips":[],"under":["Laser Sight"]},"P229":{"cls":"Pistol","sights":["1x"],"barrels":["Suppressor","Muzzle Brake"],"grips":[],"under":["Laser Sight"]},"P9":{"cls":"Pistol","sights":["1x"],"barrels":["Suppressor","Muzzle Brake"],"grips":[],"under":["Laser Sight"]},"P90":{"cls":"SMG","sights":["1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip"],"under":["Laser Sight"]},"PARA-308":{"cls":"AR","sights":["Iron Sight","1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip","Horizontal Grip"],"under":["Laser Sight"]},"PCX-33":{"cls":"AR","sights":["1x"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip"],"under":["Laser Sight"]},"PDW9":{"cls":"SMG","sights":["Iron Sight","1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip","Horizontal Grip"],"under":["Laser Sight"]},"PMM":{"cls":"Pistol","sights":["1x"],"barrels":["Suppressor","Muzzle Brake"],"grips":[],"under":["Laser Sight"]},"PMR90A2":{"cls":"DMR","sights":["Iron Sight","1x","Magnified","Telescopic"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip","Horizontal Grip"],"under":["Laser Sight"]},"POF-9":{"cls":"AR","sights":["1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake"],"grips":["Vertical Grip","Angled Grip","Horizontal Grip"],"under":["Laser Sight"]},"PRB92":{"cls":"Pistol","sights":["1x"],"barrels":["Suppressor","Muzzle Brake"],"grips":[],"under":["Laser Sight"]},"Q-929":{"cls":"Pistol","sights":["1x"],"barrels":["Suppressor","Muzzle Brake"],"grips":[],"under":["Laser Sight"]},"R4-C":{"cls":"AR","sights":["Iron Sight","1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip","Horizontal Grip"],"under":["Laser Sight"]},"Reaper MK2":{"cls":"Machine Pistol","sights":["1x"],"barrels":["Suppressor","Compensator","Muzzle Brake"],"grips":[],"under":["Laser Sight"]},"RG15":{"cls":"Pistol","sights":["1x"],"barrels":["Suppressor","Muzzle Brake"],"grips":[],"under":["Laser Sight"]},"SASG-12":{"cls":"Shotgun","sights":["Iron Sight","1x"],"barrels":["Suppressor","Extended Barrel"],"grips":["Vertical Grip","Angled Grip","Horizontal Grip"],"under":["Laser Sight"]},"SC3000K":{"cls":"AR","sights":["1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake"],"grips":["Vertical Grip","Angled Grip","Horizontal Grip"],"under":["Laser Sight"]},"Scorpion EVO 3 A1":{"cls":"SMG","sights":["1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip"],"under":["Laser Sight"]},"SDP 9mm":{"cls":"Pistol","sights":["1x"],"barrels":["Suppressor","Muzzle Brake"],"grips":[],"under":["Laser Sight"]},"SG-CQB":{"cls":"Shotgun","sights":["Iron Sight","1x"],"barrels":[],"grips":["Vertical Grip","Horizontal Grip"],"under":["Laser Sight"]},"SIX12":{"cls":"Shotgun","sights":["Iron Sight","1x"],"barrels":[],"grips":[],"under":["Laser Sight"]},"SIX12 SD":{"cls":"Shotgun","sights":["1x"],"barrels":[],"grips":[],"under":["Laser Sight"]},"SMG-11":{"cls":"Machine Pistol","sights":["1x"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip"],"under":["Laser Sight"]},"SMG-12":{"cls":"Machine Pistol","sights":["Iron Sight","1x"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip","Horizontal Grip"],"under":["Laser Sight"]},"SPAS-12":{"cls":"Shotgun","sights":["1x"],"barrels":["Suppressor","Extended Barrel"],"grips":[],"under":["Laser Sight"]},"SPAS-15":{"cls":"Shotgun","sights":["1x"],"barrels":["Suppressor","Extended Barrel"],"grips":[],"under":["Laser Sight"]},"Spear .308":{"cls":"AR","sights":["Iron Sight","1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip","Horizontal Grip"],"under":["Laser Sight"]},"SPSMG9":{"cls":"Machine Pistol","sights":["1x"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":[],"under":["Laser Sight"]},"SR-25":{"cls":"DMR","sights":["Iron Sight","1x","Magnified","Telescopic"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake"],"grips":["Vertical Grip","Angled Grip","Horizontal Grip"],"under":["Laser Sight"]},"Super 90":{"cls":"Shotgun","sights":["1x"],"barrels":["Suppressor","Extended Barrel"],"grips":[],"under":["Laser Sight"]},"Super Shorty":{"cls":"Shotgun","sights":["1x"],"barrels":[],"grips":[],"under":["Laser Sight"]},"SuperNova":{"cls":"Shotgun","sights":["Iron Sight","1x"],"barrels":[],"grips":[],"under":["Laser Sight"]},"T-5 SMG":{"cls":"SMG","sights":["1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip"],"under":["Laser Sight"]},"T-95 LSW":{"cls":"LMG","sights":["Iron Sight","1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake"],"grips":["Vertical Grip","Angled Grip","Horizontal Grip"],"under":["Laser Sight"]},"TACIT .45":{"cls":"Pistol","sights":["1x"],"barrels":["Suppressor","Muzzle Brake"],"grips":[],"under":["Laser Sight"]},"TCSG12":{"cls":"Shotgun","sights":["1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip"],"under":["Laser Sight"]},"Type-89":{"cls":"AR","sights":["Iron Sight","1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake"],"grips":["Vertical Grip","Angled Grip","Horizontal Grip"],"under":["Laser Sight"]},"UMP45":{"cls":"SMG","sights":["1x"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip"],"under":["Laser Sight"]},"USP40":{"cls":"Pistol","sights":["1x"],"barrels":["Suppressor","Muzzle Brake"],"grips":[],"under":["Laser Sight"]},"UZK50Gi":{"cls":"SMG","sights":["1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip"],"under":["Laser Sight"]},"V308":{"cls":"AR","sights":["Iron Sight","1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake"],"grips":["Vertical Grip","Angled Grip","Horizontal Grip"],"under":["Laser Sight"]},"Vector .45 ACP":{"cls":"SMG","sights":["1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip"],"under":["Laser Sight"]},"XK23":{"cls":"AR","sights":["Iron Sight","1x","Magnified"],"barrels":["Suppressor","Compensator","Flash Hider","Muzzle Brake","Extended Barrel"],"grips":["Vertical Grip","Angled Grip","Horizontal Grip"],"under":["Laser Sight"]}},"operators":[{"name":"Striker","side":"attack","roles":["Support"],"primaries":["M4","M249","SR-25"],"secondaries":["5.7 USG","ITA12S"],"gadgets":["Breach Charge","Claymore","Frag Grenade","Hard Breach Charge","Smoke Grenade","Stun Grenade","Impact EMP Grenade"],"gadget":{"name":"Polyvalence (aucun gadget unique)","desc":"Aucun gadget propre : tu choisis librement parmi tous les gadgets secondaires attaquants."},"meta":{"primary":"M4","primaryAttach":{"sights":"2.5x","barrels":"Flash Hider","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"ITA12S","secondaryAttach":{"sights":"Iron Sight","under":"Laser Sight"},"gadget":"Impact EMP Grenade","tips":"Striker n'a pas d'outil signature : sa force est de combler le trou du draft. Prends Impact EMP si l'équipe manque d'anti-gadget, Hard Breach si personne n'ouvre les murs, sinon Claymore ou Frag. Le M4 couvre tous les combats, le SR-25 si le site impose de tenir une longue ligne. Joue en deuxième rideau : tu n'as ni flash ni bouclier pour entrer en premier."}},{"name":"Sledge","side":"attack","roles":["Breach","Anti-Gadget"],"primaries":["L85A2","M590A1"],"secondaries":["P226 Mk 25","Reaper MK2"],"gadgets":["Frag Grenade","Stun Grenade","Impact EMP Grenade"],"gadget":{"name":"Breaching Hammer","desc":"Marteau qui ouvre murs, sols et trappes non renforcés en un seul coup."},"meta":{"primary":"L85A2","primaryAttach":{"sights":"2.5x","barrels":"Flash Hider","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"Reaper MK2","secondaryAttach":{"sights":"1x (fixe)"},"gadget":"Frag Grenade","tips":"Le Caber sert d'abord à casser le sol au-dessus du site pour jouer vertical : ouvre une planche, puis grenade ou tir à travers. Chaque coup détruit aussi les gadgets mous (barbelés, bouclier déployable, caméra pare-balles) sans consommer de munitions. Deux coups sur un même mur créent un passage debout pour un coéquipier à bouclier. Ne gaspille pas tes charges sur un renfort : le marteau ne le perce pas."}},{"name":"Thatcher","side":"attack","roles":["Anti-Gadget","Support"],"primaries":["AR33","L85A2","M590A1","PMR90A2"],"secondaries":["P226 Mk 25"],"gadgets":["Breach Charge","Claymore"],"gadget":{"name":"E.G.S. Disruptor","desc":"Grenade EMP qui coupe les gadgets électroniques, même à travers un mur."},"meta":{"primary":"L85A2","primaryAttach":{"sights":"2.5x","barrels":"Flash Hider","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"P226 Mk 25","secondaryAttach":{"sights":"Iron Sight","barrels":"Muzzle Brake","under":"Laser Sight"},"gadget":"Breach Charge","tips":"L'EMP se lance sur le mur renforcé, pas devant : l'onde traverse la surface et coupe batteries, pinces de Kaid, jammers et caméras côté défense. Synchronise-le avec la charge de Thermite ou d'Hibana, jamais trois secondes avant. Un gadget électronique touché cesse de fonctionner quelques instants : c'est cette fenêtre qui ouvre le percement. Reste à couvert pendant le lancer, l'animation est bruyante et te laisse exposé."}},{"name":"Ash","side":"attack","roles":["Breach","Front Line"],"primaries":["G36C","R4-C"],"secondaries":["5.7 USG","M45 MEUSOC"],"gadgets":["Breach Charge","Claymore"],"gadget":{"name":"Breaching Rounds","desc":"Deux projectiles qui percent les murs mous et détruisent les gadgets défensifs."},"meta":{"primary":"R4-C","primaryAttach":{"sights":"2.5x","barrels":"Flash Hider","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"5.7 USG","secondaryAttach":{"sights":"Iron Sight","barrels":"Muzzle Brake","under":"Laser Sight"},"gadget":"Breach Charge","tips":"Les rounds ouvrent un mur mou à distance et détruisent barricades de Castle, caméras pare-balles, barbelés ou boucliers déployables. Tu n'en as que deux : garde-les pour la rotation ou pour casser le gadget qui bloque l'entrée. Tiret dans le sol sous une fenêtre de Mira ou dans un plancher reste l'usage le plus rentable. N'entre en premier que si un coéquipier te drone : ton rôle est de prendre l'espace, pas de nettoyer la pièce."}},{"name":"Thermite","side":"attack","roles":["Breach","Support"],"primaries":["556xi","M1014"],"secondaries":["5.7 USG","M45 MEUSOC","ITA12S"],"gadgets":["Smoke Grenade","Stun Grenade"],"gadget":{"name":"Exothermic Charge","desc":"Charge qui perce murs et trappes renforcés en laissant un large passage."},"meta":{"primary":"556xi","primaryAttach":{"sights":"2.5x","barrels":"Compensator","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"ITA12S","secondaryAttach":{"sights":"Iron Sight","under":"Laser Sight"},"gadget":"Smoke Grenade","tips":"Pose la charge le plus haut possible sur le mur pour maximiser le passage, et vérifie qu'aucune batterie ou jammer ne couvre la zone. Le bandit-trick se contre avec un EMP de Thatcher ou un tir de Twitch ; sans ça, fais semblant de poser et attends. Ta charge ouvre aussi planchers et trappes : un trou vertical au bon endroit vaut souvent mieux qu'un mur frontal. Une fois le mur ouvert, recule et couvre la fumée, tu deviens la cible numéro un."}},{"name":"Twitch","side":"attack","roles":["Anti-Gadget","Intel"],"primaries":["F2","417","SG-CQB"],"secondaries":["P9","LFP586"],"gadgets":["Smoke Grenade","Claymore"],"gadget":{"name":"Shock Drone","desc":"Drone électrique qui détruit les gadgets ennemis à distance."},"meta":{"primary":"F2","primaryAttach":{"sights":"2.5x","barrels":"Flash Hider","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"P9","secondaryAttach":{"sights":"Iron Sight","barrels":"Muzzle Brake","under":"Laser Sight"},"gadget":"Smoke Grenade","tips":"Le drone ne saute pas : passe par une fenêtre, une trappe ou un lancer pour entrer. Cible d'abord les batteries, jammers, caméras et capteurs qui gênent le percement, pas les opérateurs. Chaque tir trahit ta position, mais tirer sur un défenseur immobile le force à bouger et ouvre la ligne de tir d'un coéquipier. Sers-t'en aussi comme appât : un défenseur qui te chasse se découvre."}},{"name":"Montagne","side":"attack","roles":["Intel","Support"],"primaries":["LE ROC SHIELD"],"secondaries":["P9","LFP586"],"gadgets":["Hard Breach Charge","Smoke Grenade","Impact EMP Grenade"],"gadget":{"name":"Le Roc Shield","desc":"Bouclier intégral déployable qui te rend quasi intouchable de face."},"meta":{"primary":"LE ROC SHIELD","primaryAttach":{"sights":"Aucun"},"secondary":"P9","secondaryAttach":{"sights":"Iron Sight","barrels":"Muzzle Brake","under":"Laser Sight"},"gadget":"Hard Breach Charge","tips":"Tu es une caméra mobile : avance bouclier déployé, appelle les positions et laisse l'équipe tirer dans ton dos. Ne reste jamais seul face à deux : les Nitro, les impacts et les contournements te tuent vite. Sers de couvert au planteur et bloque les lignes de tir pendant la pose. Déployé, tu bouges lentement mais tu gagnes l'information : c'est là, ta valeur."}},{"name":"Glaz","side":"attack","roles":["Intel","Support"],"primaries":["OTs-03"],"secondaries":["PMM","Gonne-6","Bearing 9"],"gadgets":["Smoke Grenade","Frag Grenade","Claymore"],"gadget":{"name":"Flip Sight","desc":"Viseur thermique qui révèle les silhouettes à travers la fumée."},"meta":{"primary":"OTs-03","primaryAttach":{"sights":"1x","barrels":"Muzzle Brake","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"Bearing 9","secondaryAttach":{"sights":"1x","barrels":"Flash Hider","under":"Laser Sight"},"gadget":"Smoke Grenade","tips":"Le thermique ne voit qu'à travers la fumée : c'est un duo, pas un gadget solo. Fume l'entrée ou la fenêtre, bascule en thermique et tiens l'angle pendant que l'équipe traverse. Ne tire pas au hasard à travers un mur : le thermique ne traverse pas les surfaces solides. Ta cadence est lente, vise la tête et change de position après chaque tir."}},{"name":"Fuze","side":"attack","roles":["Anti-Gadget"],"primaries":["AK-12","6P41","Ballistic Shield"],"secondaries":["PMM","GSh-18"],"gadgets":["Breach Charge","Hard Breach Charge","Smoke Grenade"],"gadget":{"name":"Cluster Charge","desc":"Charge qui libère une volée de sous-grenades à travers un mur ou un sol."},"meta":{"primary":"AK-12","primaryAttach":{"sights":"Iron Sight","barrels":"Flash Hider","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"GSh-18","secondaryAttach":{"sights":"Iron Sight","barrels":"Muzzle Brake"},"gadget":"Hard Breach Charge","tips":"Pose la charge sur le plancher au-dessus du site plutôt que sur un mur : les pucks tombent verticalement et couvrent toute la pièce. Compte les explosions et profite du bruit pour entrer par une autre porte. Sur un mur, vise le coin haut pour arroser la zone où les défenseurs se cachent. Ne la pose jamais sur une surface renforcée : elle ne s'y accroche pas."}},{"name":"Blitz","side":"attack","roles":["Front Line","Map Control"],"primaries":["G52-Tactical Shield"],"secondaries":["P12"],"gadgets":["Smoke Grenade","Breach Charge"],"gadget":{"name":"G52-Tactical Shield","desc":"Bouclier blindé avec flash intégré pour aveugler en approche."},"meta":{"primary":"G52-Tactical Shield","primaryAttach":{"sights":"Aucun"},"secondary":"P12","secondaryAttach":{"sights":"Iron Sight","barrels":"Muzzle Brake","under":"Laser Sight"},"gadget":"Smoke Grenade","tips":"Le flash du bouclier a une portée courte et un temps de recharge : flashe à trois ou quatre mètres, pas à travers la pièce. Avance en zigzag, bouclier face au danger, et entre avec un coéquipier qui tire pendant que l'ennemi est aveuglé. Ne pousse jamais un couloir seul face à un Nitro ou un piège. Ton pistolet est ton seul dégât : vise la tête à bout portant."}},{"name":"IQ","side":"attack","roles":["Intel","Support"],"primaries":["AUG A2","552 Commando","G8A1"],"secondaries":["P12"],"gadgets":["Breach Charge","Frag Grenade","Claymore"],"gadget":{"name":"Electronics Detector","desc":"Détecteur qui affiche tous les appareils électroniques à travers les murs."},"meta":{"primary":"552 Commando","primaryAttach":{"sights":"2.5x","barrels":"Extended Barrel","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"P12","secondaryAttach":{"sights":"Iron Sight","barrels":"Muzzle Brake","under":"Laser Sight"},"gadget":"Frag Grenade","tips":"Le détecteur révèle gadgets et défenseurs électroniques (Pulse, Vigil, caméras, batteries) à travers les murs : annonce tout, même ce que tu ne peux pas détruire. Combiné à un fusil qui perce les murs mous, il permet de tuer à travers une cloison sans drone. Active-le par courtes sessions, jamais en plein duel : tu perds ta visée. C'est l'anti-roamer le plus fiable du jeu quand l'équipe écoute."}},{"name":"Buck","side":"attack","roles":["Breach","Support"],"primaries":["C8-SFW","CAMRS"],"secondaries":["Mk1 9mm"],"gadgets":["Stun Grenade","Claymore"],"gadget":{"name":"Skeleton Key","desc":"Fusil à pompe sous canon qui ouvre murs et planchers à courte portée."},"meta":{"primary":"C8-SFW","primaryAttach":{"sights":"2.5x","barrels":"Flash Hider","under":"Laser Sight"},"secondary":"Mk1 9mm","secondaryAttach":{"sights":"Iron Sight","barrels":"Muzzle Brake","under":"Laser Sight"},"gadget":"Stun Grenade","tips":"Le Skeleton Key ouvre un plancher en une cartouche : c'est l'outil vertical le plus rapide du jeu. Ouvre le sol au-dessus du site, puis nettoie les ancres depuis l'étage. Il détruit aussi les gadgets mous et les barricades, ce qui en fait un ouvreur complet. Attention à la portée : au-delà de quelques mètres il ne fait presque plus de dégâts."}},{"name":"Blackbeard","side":"attack","roles":["Breach","Front Line"],"primaries":["Mk17 CQB","SR-25"],"secondaries":[],"gadgets":["Claymore","Frag Grenade"],"gadget":{"name":"H.U.L.L. Adaptable Shield","desc":"Bouclier de fusil qui encaisse les tirs pendant que tu vises."},"meta":{"primary":"Mk17 CQB","primaryAttach":{"sights":"2.5x","barrels":"Extended Barrel","grips":"Vertical Grip","under":"Laser Sight"},"secondary":null,"secondaryAttach":{"sights":null},"gadget":"Frag Grenade","tips":"Le bouclier ne protège que lorsque tu vises : c'est un outil de maintien d'angle, pas d'entrée. Poste-toi sur une fenêtre ou un couloir long, vise et laisse l'adversaire tirer le premier. Le bouclier se fissure après quelques impacts : change d'angle dès qu'il est abîmé. Sans arme secondaire, économise tes munitions et reste près d'un coéquipier."}},{"name":"Capitão","side":"attack","roles":["Front Line","Map Control"],"primaries":["M249","PARA-308","PMR90A2"],"secondaries":["Gonne-6","PRB92"],"gadgets":["Claymore","Hard Breach Charge","Impact EMP Grenade"],"gadget":{"name":"Tactical Crossbow","desc":"Arbalète à flèches incendiaires ou asphyxiantes qui bloque une zone."},"meta":{"primary":"PARA-308","primaryAttach":{"sights":"2.5x","barrels":"Flash Hider","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"Gonne-6","secondaryAttach":{"sights":null},"gadget":"Hard Breach Charge","tips":"La flèche asphyxiante vide une pièce et interdit la pose du défuseur ; l'incendiaire bloque un couloir ou un escalier. Tire à travers une fenêtre ou un mur mou pour forcer un défenseur à quitter son angle. Le combo flèche + fumée te permet de traverser un couloir tenu. Ne gaspille pas les deux flèches sur la même zone : tu perds toute ta pression."}},{"name":"Hibana","side":"attack","roles":["Breach","Front Line"],"primaries":["SuperNova","Type-89","PMR90A2"],"secondaries":["Bearing 9","P229"],"gadgets":["Breach Charge","Stun Grenade","Claymore"],"gadget":{"name":"X-Kairos","desc":"Six charges explosives qui percent à distance murs et trappes renforcés."},"meta":{"primary":"Type-89","primaryAttach":{"sights":"2.5x","barrels":"Compensator","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"Bearing 9","secondaryAttach":{"sights":"1x","barrels":"Flash Hider","under":"Laser Sight"},"gadget":"Stun Grenade","tips":"Six projectiles : deux suffisent pour une trappe, trois à quatre pour un passage debout, et tu peux répartir sur deux murs. Vise depuis un couvert, les projectiles se collent à distance et explosent ensemble. Tu es la seule à pouvoir ouvrir une trappe en hauteur sans t'exposer : exploite-le. Demande un EMP ou une couverture avant de tirer, le bruit attire immédiatement."}},{"name":"Jackal","side":"attack","roles":["Intel","Map Control"],"primaries":["C7E","PDW9","ITA12L"],"secondaries":["USP40","ITA12S"],"gadgets":["Claymore","Smoke Grenade","Frag Grenade"],"gadget":{"name":"Eyenox Model III","desc":"Viseur qui suit les traces de pas et révèle la position des défenseurs."},"meta":{"primary":"PDW9","primaryAttach":{"sights":"2.5x","barrels":"Flash Hider","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"ITA12S","secondaryAttach":{"sights":"Iron Sight","under":"Laser Sight"},"gadget":"Smoke Grenade","tips":"Scanne les empreintes uniquement à couvert : le scan te fige plusieurs secondes et signale ta position. Les balayages marquent la cible à travers les murs pour toute l'équipe : c'est un outil de chasse coordonné, pas un radar solo. Un défenseur qui marche ou reste accroupi laisse moins de traces. Utilise-le après la pose pour retrouver le dernier roamer."}},{"name":"Ying","side":"attack","roles":["Front Line","Map Control"],"primaries":["T-95 LSW","SIX12"],"secondaries":["Q-929","Reaper MK2"],"gadgets":["Hard Breach Charge","Smoke Grenade"],"gadget":{"name":"Candela","desc":"Charge qui libère plusieurs flashs à travers une surface."},"meta":{"primary":"T-95 LSW","primaryAttach":{"sights":"2.5x","barrels":"Flash Hider","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"Reaper MK2","secondaryAttach":{"sights":"1x (fixe)"},"gadget":"Hard Breach Charge","tips":"La Candela se colle sur un mur ou un sol et libère ses flashs de l'autre côté : tu aveugles sans t'exposer. Le minuteur te laisse reculer avant l'explosion, ou avancer juste derrière elle. Deux Candela enchaînées couvrent une entrée entière le temps de la pose. Joue la montre : un défenseur flashé deux fois de suite ne peut plus tenir son angle."}},{"name":"Zofia","side":"attack","roles":["Breach","Anti-Gadget"],"primaries":["LMG-E","M762"],"secondaries":["RG15"],"gadgets":["Claymore","Hard Breach Charge"],"gadget":{"name":"KS79 Lifeline","desc":"Lance-grenades à impacts explosifs ou concussifs, tirés instantanément."},"meta":{"primary":"M762","primaryAttach":{"sights":"2.5x","barrels":"Flash Hider","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"RG15","secondaryAttach":{"sights":"1x (fixe)","barrels":"Muzzle Brake","under":"Laser Sight"},"gadget":"Hard Breach Charge","tips":"Les grenades partent sans temps de cuisson : un impact peut casser un gadget ou un mur mou au moment exact où tu entres. La concussive étourdit plus longtemps qu'une flash mais n'aveugle pas : enchaîne immédiatement. Tu peux te relever seule, ce qui autorise des entrées plus agressives. Économise les impacts, tu n'en as que quelques-uns."}},{"name":"Dokkaebi","side":"attack","roles":["Intel","Front Line"],"primaries":["BOSG.12.2","Mk 14 EBR","XK23"],"secondaries":["C75 Auto","Gonne-6","SMG-12"],"gadgets":["Smoke Grenade","Breach Charge"],"gadget":{"name":"Jegeo Payload","desc":"Virus qui fait sonner les téléphones ennemis et révèle leur position."},"meta":{"primary":"XK23","primaryAttach":{"sights":"2.5x","barrels":"Extended Barrel","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"SMG-12","secondaryAttach":{"sights":"1x","under":"Laser Sight"},"gadget":"Breach Charge","tips":"Le virus fait sonner tous les téléphones défenseurs : chaque sonnerie trahit une position et coupe l'accès aux caméras. Lance-le juste avant l'assaut ou pendant la pose pour couvrir le bruit des pas. Récupérer le téléphone d'un défenseur mort te donne accès à leurs caméras : cherche les duels que tu peux finir. Ne le lance pas à découvert, l'animation est longue."}},{"name":"Lion","side":"attack","roles":["Intel","Map Control"],"primaries":["417","SG-CQB","V308"],"secondaries":["LFP586","P9"],"gadgets":["Claymore","Frag Grenade","Stun Grenade"],"gadget":{"name":"EE-ONE-D","desc":"Scan aérien qui marque les défenseurs qui bougent."},"meta":{"primary":"417","primaryAttach":{"sights":"2.5x","barrels":"Muzzle Brake","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"P9","secondaryAttach":{"sights":"Iron Sight","barrels":"Muzzle Brake","under":"Laser Sight"},"gadget":"Frag Grenade","tips":"Le scan ne punit que le mouvement : lance-le quand l'équipe est prête à pousser, pas avant. Un défenseur marqué qui reste immobile redevient invisible, donc accompagne le scan d'une fumée ou d'une flash pour forcer le déplacement. Garde le dernier scan pour la post-pose ou la chasse au roamer. Le bruit du scan donne aussi une information aux défenseurs : annonce-le à ton équipe."}},{"name":"Finka","side":"attack","roles":["Front Line","Support"],"primaries":["6P41","SASG-12","Spear .308"],"secondaries":["GSh-18","PMM"],"gadgets":["Frag Grenade","Smoke Grenade","Stun Grenade"],"gadget":{"name":"Adrenal Surge","desc":"Boost d'équipe : soin, visée plus rapide et résistance aux flashs."},"meta":{"primary":"Spear .308","primaryAttach":{"sights":"2.5x","barrels":"Flash Hider","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"GSh-18","secondaryAttach":{"sights":"Iron Sight","barrels":"Muzzle Brake"},"gadget":"Frag Grenade","tips":"Le surge se déclenche avant l'entrée : il soigne, accélère la visée et réduit le recul de toute l'équipe à portée. Il relève aussi les coéquipiers à terre, même très loin, ce qui casse un trade défensif. Attention, il booste également les défenseurs proches : annonce-le et évite de l'activer au contact. Enchaîne les pushes pendant la fenêtre plutôt que de le garder pour la fin du round."}},{"name":"Maverick","side":"attack","roles":["Breach","Front Line"],"primaries":["AR-15.50","M4"],"secondaries":["1911 TACOPS","C75 Auto","Reaper MK2"],"gadgets":["Claymore","Stun Grenade","Frag Grenade"],"gadget":{"name":"Breaching Torch","desc":"Chalumeau silencieux qui découpe des meurtrières dans les murs renforcés."},"meta":{"primary":"M4","primaryAttach":{"sights":"2.5x","barrels":"Flash Hider","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"Reaper MK2","secondaryAttach":{"sights":"1x (fixe)"},"gadget":"Frag Grenade","tips":"Le chalumeau perce n'importe quel renfort sans bruit : tu peux tuer un défenseur qui regarde le mur sans qu'il comprenne. Découpe une meurtrière basse pour tirer, ou un passage complet en plusieurs traits pour entrer. Attention aux batteries et à la pince de Kaid, le contact te brûle. C'est l'outil anti-Mira et anti-Kaid le plus fiable du jeu quand tu prends ton temps."}},{"name":"Nomad","side":"attack","roles":["Front Line","Map Control"],"primaries":["AK-74M","ARX200"],"secondaries":["PRB92",".44 Mag Semi-Auto"],"gadgets":["Breach Charge","Stun Grenade"],"gadget":{"name":"Airjab Launcher","desc":"Trois grenades Airjab qui projettent et désorientent les défenseurs passant à portée."},"meta":{"primary":"ARX200","primaryAttach":{"sights":"2.5x","barrels":"Flash Hider","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"PRB92","secondaryAttach":{"sights":"1x","barrels":"Muzzle Brake"},"gadget":"Stun Grenade","tips":"Pose tes Airjab en travers des couloirs, des fenêtres et des trappes que les défenseurs doivent emprunter, jamais dans un axe qu'ils peuvent voir. Un Airjab qui projette un roamer au sol te donne un kill presque gratuit : garde une ligne de vue dessus avant de le poser. En Y11S4 la méta récompense les prises de contrôle rapides, donc sers-toi des Airjab pour couper les rotations et sécuriser ton entrée plutôt que pour camper. Garde toujours une charge pour la phase de défuse : un défenseur projeté pendant qu'il désamorce perd le round."}},{"name":"Gridlock","side":"attack","roles":["Support","Map Control"],"primaries":["F90","M249 SAW"],"secondaries":["Super Shorty","SDP 9mm"],"gadgets":["Smoke Grenade","Frag Grenade","Impact EMP Grenade"],"gadget":{"name":"Trax Stingers","desc":"Un tapis de pointes qui ralentit et blesse les défenseurs qui le traversent."},"meta":{"primary":"F90","primaryAttach":{"sights":"2x","barrels":"Flash Hider","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"Super Shorty","secondaryAttach":{"sights":"1x"},"gadget":"Impact EMP Grenade","tips":"Utilise les Trax pour fermer les rotations vers le site plutôt que pour bloquer l'entrée : l'objectif est d'entendre et de ralentir le défenseur qui rotate. Pose-les en grappe sur les sols irréguliers et devant les trappes ouvertes, là où un défenseur doit marcher pour flank. Combinés à une smoke ou à un drone, ils transforment un couloir en piège pendant que ton équipe exécute. En Y11S4, garde-les aussi pour le post-plant : un Trax sur le défuse force le défenseur à se révéler."}},{"name":"Nøkk","side":"attack","roles":["Front Line","Map Control"],"primaries":["FMG-9","SIX12 SD","PMR90A2"],"secondaries":["5.7 USG","D-50"],"gadgets":["Hard Breach Charge","Frag Grenade","Impact EMP Grenade"],"gadget":{"name":"HEL Presence Reduction","desc":"Un gant qui étouffe tes pas et te cache des caméras et drones ennemis."},"meta":{"primary":"FMG-9","primaryAttach":{"sights":"2x","barrels":"Flash Hider","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"5.7 USG","secondaryAttach":{"sights":"1x","barrels":"Muzzle Brake"},"gadget":"Hard Breach Charge","tips":"Active le HEL avant d'entrer dans la zone couverte par les caméras, pas après : une fois repéré, l'effet ne te cache plus. Sers-toi en pour franchir les couloirs où les défenseurs comptent sur les caméras et les drones, puis coupe-le pour recharger la jauge avant le combat. La méta Y11S4 est très info-dépendante, donc ton rôle est de prendre une position de flank que personne n'a surveillée. Évite les duels frontaux : le FMG-9 gagne les combats courts, pas les échanges à découvert."}},{"name":"Amaru","side":"attack","roles":["Front Line","Map Control"],"primaries":["G8A1","SuperNova"],"secondaries":["Gonne-6","SMG-11","ITA12S"],"gadgets":["Stun Grenade","Hard Breach Charge"],"gadget":{"name":"Garra Hook","desc":"Un grappin qui te hisse aux fenêtres et aux trappes, même vers le haut."},"meta":{"primary":"G8A1","primaryAttach":{"sights":"1x","barrels":"Flash Hider","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"SMG-11","secondaryAttach":{"sights":"1x","barrels":"Muzzle Brake","grips":"Vertical Grip","under":"Laser Sight"},"gadget":"Stun Grenade","tips":"Le Garra s'utilise en fin de phase de préparation ou après un drone : entrer sans info sur un étage occupé est une mort gratuite en Y11S4. Vise les trappes ouvertes et les fenêtres que les défenseurs ne surveillent pas, et enchaîne avec la Garra Kick si quelqu'un campe juste derrière. Annonce toujours ton entrée à l'équipe : ton bruit attire les rotations, ce qui ouvre des angles pour les autres. Garde une seconde charge pour repositionner après un premier duel plutôt que de brûler les deux au même endroit."}},{"name":"Kali","side":"attack","roles":["Support","Anti-Gadget"],"primaries":["CSRX 300"],"secondaries":["SPSMG9","C75 Auto","P226 Mk 25"],"gadgets":["Breach Charge","Claymore","Smoke Grenade"],"gadget":{"name":"LV Explosive Lance","desc":"Une lance explosive sous le canon qui détruit les gadgets et perce les murs."},"meta":{"primary":"CSRX 300","primaryAttach":{},"secondary":"SPSMG9","secondaryAttach":{"sights":"1x","barrels":"Muzzle Brake","under":"Laser Sight"},"gadget":"Breach Charge","tips":"La LV Explosive Lance sert d'abord à casser les gadgets défensifs vus au drone : Mira, Evil Eye, batteries et caméras. Tire-la depuis un angle couvert, jamais en te penchant dans une ligne de vue déjà tenue. En Y11S4, le CSRX 300 reste un outil de contrôle des ouvertures : perce les murs mous et les barricades pour créer des lignes de vue avant l'exécution. Utilise le SPSMG9 dès que le combat passe sous 15 mètres, et place une Claymore sur ta rotation avant de prendre ton angle."}},{"name":"Iana","side":"attack","roles":["Front Line","Intel"],"primaries":["ARX200","G36C"],"secondaries":["Gonne-6","Mk1 9mm"],"gadgets":["Impact EMP Grenade","Smoke Grenade"],"gadget":{"name":"Gemini Replicator","desc":"Un hologramme de toi que tu pilotes pour repérer et leurrer les défenseurs."},"meta":{"primary":"ARX200","primaryAttach":{"sights":"2.5x","barrels":"Flash Hider","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"Gonne-6","secondaryAttach":{},"gadget":"Smoke Grenade","tips":"Joue le Gemini comme un drone qui peut encaisser : envoie-le dans les pièces où un drone normal se ferait tirer dessus. Fais-le bouger comme toi, saute et tire dans le vide pour déclencher les réactions, puis entre sur l'info qu'il vient de donner. En Y11S4, le combo Gemini plus smoke te permet de simuler une exécution et de punir les défenseurs qui se repositionnent. Ne le gaspille pas en début de round sur une pièce vide : garde-le pour l'entrée sur site."}},{"name":"Ace","side":"attack","roles":["Breach","Anti-Gadget"],"primaries":["AK-12","M1014"],"secondaries":["P9"],"gadgets":["Stun Grenade","Claymore"],"gadget":{"name":"S.E.L.M.A. Aqua Breacher","desc":"Une charge hydraulique qui ouvre murs renforcés et trappes en un ou deux passages."},"meta":{"primary":"AK-12","primaryAttach":{"sights":"2x","barrels":"Flash Hider","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"P9","secondaryAttach":{"sights":"1x","barrels":"Muzzle Brake"},"gadget":"Claymore","tips":"Le S.E.L.M.A. se lance sur un mur renforcé après avoir checké les gadgets anti-breach : sinon tu offres un kill à Bandit ou Kaid. Lance-le en haut du mur pour que le cylindre roule et ouvre deux sections, ce qui donne un passage large sans deuxième charge. En Y11S4, Ace est l'un des hard breachers les plus bannis : prévois un plan B et garde ta Claymore pour couvrir ton flanc pendant l'ouverture. Ouvre, recule, drone, puis entre : le AK-12 gagne les duels mais pas les entrées à l'aveugle."}},{"name":"Zero","side":"attack","roles":["Anti-Gadget","Intel"],"primaries":["MP7","SC3000K"],"secondaries":["5.7 USG","Gonne-6"],"gadgets":["Hard Breach Charge","Claymore"],"gadget":{"name":"Argus Launcher","desc":"Des caméras perforantes qui voient des deux côtés et tirent un laser."},"meta":{"primary":"SC3000K","primaryAttach":{"sights":"2.5x","barrels":"Flash Hider","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"Gonne-6","secondaryAttach":{},"gadget":"Claymore","tips":"Place les Argus en hauteur, dans un coin du plafond d'une pièce que les défenseurs utilisent : la caméra voit les deux faces du mur et survit souvent au round. Chaque laser doit servir à détruire un gadget précis, pas à tirer au hasard : vise les Mira, les Evil Eyes et les caméras. En Y11S4, Zero se joue en information avant l'exécution, donc garde tes deux caméras pour les angles que ton équipe va devoir franchir. Saute sur l'occasion quand un défenseur casse une caméra : il se met à découvert."}},{"name":"Flores","side":"attack","roles":["Anti-Gadget","Intel"],"primaries":["AR33","SR-25","T-95 LSW"],"secondaries":["GSh-18"],"gadgets":["Stun Grenade","Claymore"],"gadget":{"name":"RCE-Ratero Charge","desc":"Un drone explosif télécommandé qui détruit gadgets et surfaces molles."},"meta":{"primary":"AR33","primaryAttach":{"sights":"2.5x","barrels":"Flash Hider","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"GSh-18","secondaryAttach":{"sights":"1x","barrels":"Muzzle Brake"},"gadget":"Stun Grenade","tips":"Le Ratero est un drone de destruction : fais-le rouler au ras du sol pour retirer les barbelés, les boucliers et les batteries avant l'entrée. Sa coque pare-balles te permet de le coller à un mur et de forcer un défenseur à se déplacer, ce qui ouvre un angle pour ton équipe. En Y11S4, le double Ratero sert surtout à nettoyer le site pendant que l'équipe drone : ne le fais pas exploser sur un gadget inutile. Termine chaque Ratero par une explosion utile, jamais par une perte sèche."}},{"name":"Osa","side":"attack","roles":["Support","Intel"],"primaries":["556xi","PDW9"],"secondaries":["PMM"],"gadgets":["Claymore","Frag Grenade","Impact EMP Grenade"],"gadget":{"name":"Talon-8 Clear Shield","desc":"Un bouclier pare-balles transparent, porté ou posé, pour tenir un angle."},"meta":{"primary":"556xi","primaryAttach":{"sights":"2.5x","barrels":"Flash Hider","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"PMM","secondaryAttach":{"sights":"1x","barrels":"Muzzle Brake"},"gadget":"Claymore","tips":"Le Talon-8 se pose en travers d'une porte ou d'une fenêtre pour te donner une ligne de vue protégée : place-le là où tu comptes tenir, pas là où tu passes. Porte-le pour avancer sur un angle connu, puis pose-le pour couvrir le désamorçage ou la rotation. En Y11S4, Osa est surtout un opérateur de post-plant : un bouclier posé sur le site force les défenseurs à utiliser des gadgets ou à prendre un duel défavorable. Attention aux impacts et aux Nitro : change de position dès que ton bouclier est cassé."}},{"name":"Sens","side":"attack","roles":["Support","Map Control"],"primaries":["417","POF-9","XK23"],"secondaries":["SDP 9mm"],"gadgets":["Claymore","Frag Grenade","Hard Breach Charge"],"gadget":{"name":"R.O.U. Projector System","desc":"Un rouleau qui projette un écran opaque pour couper les lignes de vue."},"meta":{"primary":"XK23","primaryAttach":{"sights":"2x","barrels":"Extended Barrel","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"SDP 9mm","secondaryAttach":{"sights":"1x","barrels":"Muzzle Brake"},"gadget":"Frag Grenade","tips":"Le R.O.U. se lance en rouleau à travers une pièce pour créer un mur visuel mobile : utilise-le pour traverser un couloir exposé, pas pour camper derrière. L'écran coupe la vue des deux camps, donc annonce-le à ton équipe et traverse avec un coéquipier pour éviter les duels à l'aveugle. En Y11S4, le XK23 avec canon long est devenu l'arme de référence de Sens : 54 dégâts par balle, ce qui punit les 3 vitesses en deux tirs. Enchaîne un R.O.U. puis un frag sur la position d'où le défenseur a tiré : il ne peut plus te voir mais toi non plus, donc joue l'audio."}},{"name":"Grim","side":"attack","roles":["Map Control","Front Line"],"primaries":["552 Commando","SG-CQB"],"secondaries":["Bailiff 410","P229"],"gadgets":["Claymore","Hard Breach Charge","Impact EMP Grenade"],"gadget":{"name":"Kawan Hive Launcher","desc":"Un essaim de nano-bots qui traque et marque les défenseurs qui le traversent."},"meta":{"primary":"552 Commando","primaryAttach":{"sights":"2.5x","barrels":"Flash Hider","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"Bailiff 410","secondaryAttach":{"sights":"1x"},"gadget":"Hard Breach Charge","tips":"Tire le Kawan Hive dans les couloirs de rotation et sur les trappes, jamais sur une position statique : l'essaim punit le mouvement, pas l'immobilité. Un défenseur marqué qui rotate te donne sa position pendant plusieurs secondes, ce qui vaut presque un drone. En Y11S4, Grim se joue en pression constante : envoie une ruche derrière le mur que ton équipe va ouvrir pour couper la retraite. Enchaîne avec le 552 Commando : la ruche force le déplacement, ton arme punit le repositionnement."}},{"name":"Brava","side":"attack","roles":["Intel","Anti-Gadget"],"primaries":["PARA-308","CAMRS"],"secondaries":["USP40","Super Shorty"],"gadgets":["Smoke Grenade","Claymore"],"gadget":{"name":"Kludge Drone","desc":"Un drone de sabotage qui pirate les gadgets ennemis ou les détruit."},"meta":{"primary":"PARA-308","primaryAttach":{"sights":"2.5x","barrels":"Extended Barrel","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"Super Shorty","secondaryAttach":{"sights":"1x"},"gadget":"Smoke Grenade","tips":"Le Kludge Drone vole les gadgets au lieu de les détruire : priorise les caméras, les Evil Eyes et les batteries pour retourner l'info contre les défenseurs. Vole une caméra en début de round et laisse-la vivre : elle te donne de l'info tout le round sans coût supplémentaire. En Y11S4, Brava est forte en ouverture de site car elle neutralise les pièges sans exposer ton équipe. Reste derrière ton drone et joue la montre : chaque gadget volé est un gadget que les défenseurs ne peuvent plus utiliser."}},{"name":"Ram","side":"attack","roles":["Anti-Gadget","Breach"],"primaries":["LMG-E","R4-C"],"secondaries":["Mk1 9mm"],"gadgets":["Smoke Grenade","Stun Grenade"],"gadget":{"name":"BU-GI Auto Breacher","desc":"Un mini-char qui détruit tout sur son passage : surfaces molles et gadgets."},"meta":{"primary":"R4-C","primaryAttach":{"sights":"2.5x","barrels":"Flash Hider","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"Mk1 9mm","secondaryAttach":{"sights":"1x","barrels":"Muzzle Brake"},"gadget":"Stun Grenade","tips":"Lance le BU-GI dans l'axe d'un mur ou d'un plancher que les défenseurs tiennent, puis suis-le : il ouvre un couloir de destruction que personne ne peut contester sans s'exposer. Le bruit et la trajectoire prévisible forcent les rotations, donc annonce le passage à ton équipe pour qu'elle prenne les angles opposés. En Y11S4, Ram reste un excellent ouvreur de site secondaire : un BU-GI bien placé remplace un hard breach et détruit les gadgets sur son chemin. Ne le lance jamais seul dans une pièce occupée : sans coéquipier pour trader, tu entres dans le vide."}},{"name":"Deimos","side":"attack","roles":["Intel","Map Control"],"primaries":["AK-74M","M590A1"],"secondaries":[".44 Vendetta"],"gadgets":["Frag Grenade","Hard Breach Charge"],"gadget":{"name":"Deathmark Tracker","desc":"Une sonde volante qui révèle un défenseur ciblé, mais aussi ta position."},"meta":{"primary":"AK-74M","primaryAttach":{"sights":"2.5x","barrels":"Flash Hider","grips":"Vertical Grip","under":"Laser Sight"},"secondary":".44 Vendetta","secondaryAttach":{"sights":"1x"},"gadget":"Frag Grenade","tips":"Le Deathmark est un duel forcé : ne marque un défenseur que si tu es déjà en position de le tuer ou si ton équipe peut trade. Pendant le tracker, tu n'as que le .44 Vendetta, donc prépare ton angle avant de lancer la sonde et évite les couloirs ouverts. En Y11S4, Deimos sert à chasser les roamers : marque celui qui rotate, pas l'anchor sur site, et utilise l'info pour couper sa retraite. Ne le lance pas sur un défenseur qui t'attend derrière un bouclier : tu lui offres un duel à arme imposée."}},{"name":"Rauora","side":"attack","roles":["Support","Map Control"],"primaries":["417","M249","XK23"],"secondaries":["Reaper MK2","GSh-18"],"gadgets":["Smoke Grenade","Breach Charge"],"gadget":{"name":"D.O.M. Panel Launcher","desc":"Des panneaux pare-balles déployés à distance pour fermer ou ouvrir un passage."},"meta":{"primary":"417","primaryAttach":{"sights":"2.5x","barrels":"Muzzle Brake","grips":"Horizontal Grip","under":"Laser Sight"},"secondary":"Reaper MK2","secondaryAttach":{"sights":"1x","barrels":"Muzzle Brake","under":"Laser Sight"},"gadget":"Breach Charge","tips":"Le D.O.M. se pose sur une porte pour créer un passage contrôlable à distance : ferme-le pour couper une rotation, ouvre-le au bon moment pour entrer. Place le panneau sur l'axe que les défenseurs utilisent pour rotate, pas sur celui que tu prends, sinon tu te bloques toi-même. En Y11S4 le 417 est son meilleur fusil : deux balles suffisent et le panneau te donne le temps de viser. Utilise le panneau comme leurre sonore : le bruit d'ouverture attire un défenseur, ton angle l'attend."}},{"name":"Solid Snake","side":"attack","roles":["Intel","Front Line"],"primaries":["F2","PMR90A2"],"secondaries":["TACIT .45"],"gadgets":["Frag Grenade","Stun Grenade","Impact EMP Grenade","Smoke Grenade","Breach Charge"],"gadget":{"name":"Soliton Radar Mk III","desc":"Un radar portable qui repère les ennemis proches, avec un mode précision."},"meta":{"primary":"F2","primaryAttach":{"sights":"2x","barrels":"Flash Hider","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"TACIT .45","secondaryAttach":{"sights":"1x","barrels":"Suppressor"},"gadget":"Frag Grenade","tips":"Le Soliton Radar donne une info gratuite et silencieuse : utilise le mode normal en approche, et le mode précision seulement quand tu es prêt à tirer, car il alerte l'ennemi. Ne scanne jamais une pièce que tu ne vas pas prendre : chaque scan prévient le défenseur et annule ta surprise. En Y11S4, Solid Snake est l'attaquant le plus banni, donc attends-toi à jouer sans lui : apprends le F2 et garde-le pour les duels à moyenne distance. Récupère les gadgets des opérateurs tombés pour compléter ton kit, mais ne traverse pas une zone exposée juste pour un frag."}},{"name":"Sentry","side":"defense","roles":["Support"],"primaries":["Commando 9","M870","TCSG12"],"secondaries":["C75 Auto","Super Shorty"],"gadgets":["Barbed Wire","Bulletproof Camera","Deployable Shield","Observation Blocker","Impact Grenade","Nitro Cell","Proximity Alarm"],"gadget":{"name":"Kit double gadget","desc":"Emporte deux gadgets secondaires différents au lieu d'une capacité unique."},"meta":{"primary":"Commando 9","primaryAttach":{"sights":"1x","barrels":"Flash Hider","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"C75 Auto","secondaryAttach":{"sights":"1x"},"gadget":"Nitro Cell","tips":"Sentry n'a pas de capacité unique : sa force est de combler les trous du setup. Prends Nitro + barbelés quand ton site manque de dégâts de zone, ou bouclier + caméra pare-balles si tu tiens une pièce seul. Le Commando 9 buffé (38 dégâts) tue un attaquant 2 armures en trois balles au torse, donc tu peux rester un vrai menaceur tout en portant l'utilité. Change tes deux gadgets à chaque site : c'est le seul défenseur aussi flexible."}},{"name":"Smoke","side":"defense","roles":["Anti-Entry","Trapper"],"primaries":["FMG-9","M590A1"],"secondaries":["P226 Mk 25","SMG-11"],"gadgets":["Barbed Wire","Proximity Alarm","Deployable Shield"],"gadget":{"name":"Remote Gas Grenade","desc":"Trois grenades collantes qui libèrent un nuage toxique coupant la vue et les points de passage."},"meta":{"primary":"FMG-9","primaryAttach":{"sights":"1x","barrels":"Extended Barrel","under":"Laser Sight"},"secondary":"SMG-11","secondaryAttach":{"sights":"1x","barrels":"Flash Hider","grips":"Vertical Grip"},"gadget":"Deployable Shield","tips":"Garde au moins une grenade pour les vingt dernières secondes : un nuage dans l'entrée oblige l'attaquant à traverser à découvert ou à abandonner le plant. Le combo méta reste barbelés ou bouclier au seuil, puis tu déclenches quand l'attaquant est bloqué dedans. Ne gaspille pas les trois charges en phase de prep : deux suffisent à retarder la poussée. Prends le FMG-9 pour les duels et le M590A1 seulement si ton site a besoin de trous de rotation."}},{"name":"Mute","side":"defense","roles":["Anti-Gadget","Crowd Control"],"primaries":["MP5K","M590A1"],"secondaries":["P226 Mk 25","SMG-11"],"gadgets":["Bulletproof Camera","Nitro Cell"],"gadget":{"name":"Signal Disruptor","desc":"Quatre brouilleurs qui coupent drones, charges de brèche et gadgets électroniques dans leur rayon."},"meta":{"primary":"MP5K","primaryAttach":{"sights":"1x","barrels":"Flash Hider","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"SMG-11","secondaryAttach":{"sights":"1x","barrels":"Flash Hider","grips":"Vertical Grip"},"gadget":"Nitro Cell","tips":"Le duo MP5K + SMG-11 est la meilleure paire d'armes de la défense : pose tes brouilleurs en priorité sur les murs renforcés et les drones, pas seulement sur les portes. Deux brouilleurs sur un même mur protègent mieux qu'un seul si l'attaquant joue Thatcher ou Kali. Garde toujours une charge pour un mur de rotation ou pour couper un drone tardif, et place ton C4 derrière les barbelés pour punir la poussée. Mute reste aussi un excellent contre à Dokkaebi et à Lion."}},{"name":"Castle","side":"defense","roles":["Anti-Entry","Support"],"primaries":["UMP45","M1014"],"secondaries":["5.7 USG","M45 MEUSOC","Super Shorty"],"gadgets":["Proximity Alarm","Bulletproof Camera"],"gadget":{"name":"Armor Panel","desc":"Quatre barricades pare-balles qui canalisent l'assaut et bloquent la ligne de vue."},"meta":{"primary":"UMP45","primaryAttach":{"sights":"1x","barrels":"Extended Barrel","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"Super Shorty","secondaryAttach":{"sights":"1x"},"gadget":"Bulletproof Camera","tips":"Ne bouche pas toutes les entrées : un panneau mal placé offre un mur de couverture à l'attaquant. Laisse une porte ouverte à côté d'un panneau pour créer un piège de rotation et de crossfire. Depuis Y11S3.1 les panneaux encaissent dix coups de crosse, donc tu peux en poser un en sachant qu'il fera perdre du temps au lieu de le voir tomber en trois coups. Le Super Shorty en secondaire reste indispensable pour ouvrir des trous de rotation sans sortir de l'arme principale."}},{"name":"Pulse","side":"defense","roles":["Intel","Support"],"primaries":["UMP45","M1014"],"secondaries":["5.7 USG","M45 MEUSOC","Reaper MK2"],"gadgets":["Nitro Cell","Deployable Shield","Observation Blocker"],"gadget":{"name":"Cardiac Sensor","desc":"Capteur cardiaque qui révèle les battements de cœur des attaquants à travers les murs et le sol."},"meta":{"primary":"UMP45","primaryAttach":{"sights":"1x","barrels":"Extended Barrel","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"5.7 USG","secondaryAttach":{"sights":"1x"},"gadget":"Nitro Cell","tips":"Joue le capteur par courtes scansions sous le site : rester en scan permanent te rend vulnérable à IQ et à un push sur ton flanc. Sers-toi de l'info pour appeler les rotations de tes coéquipiers, pas seulement pour toi. Le combo C4 + scan sous le plancher est toujours aussi rentable pour tuer un attaquant qui plante au-dessus de toi. Depuis Y11S3.1 le M1014 fait 30 dégâts, ce qui en fait une vraie option quand tu défends une pièce étroite."}},{"name":"Doc","side":"defense","roles":["Support"],"primaries":["MP5","P90","SG-CQB"],"secondaries":["P9","LFP586","Bailiff 410"],"gadgets":["Bulletproof Camera","Barbed Wire"],"gadget":{"name":"E-Heal Monitor","desc":"Soigne ou relève un coéquipier à distance, une seule cible active, et peut aussi se soigner lui-même."},"meta":{"primary":"MP5","primaryAttach":{"sights":"1x","barrels":"Flash Hider","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"P9","secondaryAttach":{"sights":"1x"},"gadget":"Bulletproof Camera","tips":"Depuis le remaster de la Y11S4, Doc n'a plus de pistolet-stim : l'E-Heal Monitor lance un soin sur la durée sur un seul allié à la fois. Le bon timing est après un échange, quand un coéquipier vient de prendre des dégâts sans être fini, pas pendant qu'il se fait tirer dessus. Le self-heal prend cinq secondes et un headshot annule tout soin, donc ne compte jamais sur un soin en plein duel. Place ta caméra pare-balles pour couvrir ton propre dos quand tu soignes depuis l'arrière du site."}},{"name":"Rook","side":"defense","roles":["Support"],"primaries":["MP5","P90","SG-CQB"],"secondaries":["Reaper MK2","P9","LFP586"],"gadgets":["Proximity Alarm","Impact Grenade","Nitro Cell"],"gadget":{"name":"Armor Pack","desc":"Pose un pack de plaques qui donne à toute la défense une protection supplémentaire et un état blessé."},"meta":{"primary":"MP5","primaryAttach":{"sights":"1x","barrels":"Extended Barrel","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"Reaper MK2","secondaryAttach":{"sights":"1x"},"gadget":"Proximity Alarm","tips":"Pose le pack d'armures immédiatement en prep, mais pas au centre du site : l'attaquant doit devoir s'exposer pour le détruire. Rappelle à ton équipe de reprendre une plaque après un revive, c'est un avantage gratuit souvent oublié. Ton rôle est de tenir l'angle long avec le MP5 et de laisser les roamers utiliser l'armure pour prendre des duels. Les alarmes de proximité complètent bien un anchor passif puisqu'elles te préviennent sans consommer ton attention."}},{"name":"Kapkan","side":"defense","roles":["Anti-Entry","Trapper"],"primaries":["9x19VSN","SASG-12"],"secondaries":["PMM","GSh-18"],"gadgets":["Barbed Wire","Bulletproof Camera"],"gadget":{"name":"Entry Denial Device","desc":"Cinq mines à déclencheur laser placées sur les encadrements de portes et de fenêtres."},"meta":{"primary":"9x19VSN","primaryAttach":{"sights":"1x","barrels":"Compensator","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"PMM","secondaryAttach":{"sights":"1x"},"gadget":"Barbed Wire","tips":"Place les EDD en hauteur, jamais au niveau de la taille : l'attaquant les voit en entrant et les détruit gratuitement. Les meilleurs spots sont les fenêtres et les portes que l'on franchit en courant ou en rappel. Combine une mine avec des barbelés pour que la victime ne puisse pas reculer avant l'explosion. Depuis l'ajout d'une jauge visible, varie les hauteurs et les pièces : les joueurs expérimentés retiennent les placements répétitifs."}},{"name":"Tachanka","side":"defense","roles":["Anti-Entry","Crowd Control"],"primaries":["DP27","9x19VSN"],"secondaries":["PMM","GSh-18","Bearing 9"],"gadgets":["Barbed Wire","Proximity Alarm","Deployable Shield"],"gadget":{"name":"Shumikha Launcher","desc":"Lance-grenades incendiaires rebondissants qui couvrent un couloir de flammes et bloquent l'entrée."},"meta":{"primary":"9x19VSN","primaryAttach":{"sights":"1x","barrels":"Compensator","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"Bearing 9","secondaryAttach":{"sights":"1x"},"gadget":"Barbed Wire","tips":"Tire deux ou trois grenades groupées plutôt qu'une seule : la fusée ne démarre qu'après le premier rebond, donc tu peux couvrir toute la largeur d'un couloir. Les flammes font 14 dégâts depuis la Y11S3.2 et forcent l'attaquant à reculer, utilise-les pour gagner les secondes du désamorçage. Ne bloque jamais ta propre rotation avec le feu : garde toujours une sortie propre pour toi. Le 9x19VSN reste plus fiable que le DP27 pour bouger, le DP27 ne vaut le coup que si tu tiens un angle fixe avec un coéquipier."}},{"name":"Jäger","side":"defense","roles":["Anti-Gadget","Support"],"primaries":["416-C Carbine","M870","MBZ-19"],"secondaries":["P12","P-10C"],"gadgets":["Bulletproof Camera","Observation Blocker"],"gadget":{"name":"Active Defense System","desc":"Trois tourelles qui interceptent les projectiles : grenades, charges de brèche et gadgets lancés."},"meta":{"primary":"416-C Carbine","primaryAttach":{"sights":"1x","barrels":"Flash Hider","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"P-10C","secondaryAttach":{"sights":"1x"},"gadget":"Bulletproof Camera","tips":"Superpose deux ADS sur un même mur quand l'attaque joue beaucoup de projectiles : c'est la seule façon d'absorber un enchaînement flash + Candela + frag. Place-les en hauteur et légèrement en retrait pour qu'ils couvrent aussi la fenêtre voisine. Protège en priorité le mur que l'attaquant doit percer et le bouclier de ton équipe. La Y11S4 ajoute le MBZ-19 à ton kit : plus permissif avec son chargeur de 64, mais le 416-C reste le meilleur choix pour gagner les duels."}},{"name":"Bandit","side":"defense","roles":["Anti-Entry","Anti-Gadget"],"primaries":["MP7","M870"],"secondaries":["P12","Keratos .357"],"gadgets":["Barbed Wire","Nitro Cell"],"gadget":{"name":"Shock Wire","desc":"Quatre batteries qui électrifient murs renforcés, barbelés et boucliers pour bloquer la brèche."},"meta":{"primary":"MP7","primaryAttach":{"sights":"1x","barrels":"Flash Hider","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"P12","secondaryAttach":{"sights":"1x"},"gadget":"Nitro Cell","tips":"Le bandit tricking reste ton arme principale : garde une batterie en main et électrifie le mur dès que la charge se pose. Depuis les changements sur les charges, place ta batterie une demi-seconde après le bruit du déploiement plutôt qu'en avance. Électrifie aussi un bouclier ou des barbelés pour punir un attaquant qui les franchit et pour couper les drones. Écoute le zap : il t'indique qu'un gadget a été détruit et te donne l'axe de la poussée."}},{"name":"Frost","side":"defense","roles":["Anti-Entry","Trapper"],"primaries":["9mm C1","Super 90"],"secondaries":["Mk1 9mm","ITA12S"],"gadgets":["Bulletproof Camera","Deployable Shield"],"gadget":{"name":"Welcome Mat","desc":"Tapis piégé qui bloque sur place l'attaquant qui marche dessus jusqu'à ce qu'il se libère."},"meta":{"primary":"9mm C1","primaryAttach":{"sights":"1x","barrels":"Flash Hider","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"ITA12S","secondaryAttach":{"sights":"1x"},"gadget":"Deployable Shield","tips":"Place les tapis juste derrière un angle, jamais dans l'axe direct d'une fenêtre : l'attaquant doit marcher dessus en entrant, pas le voir avant. Le combo bouclier + tapis devant une porte force l'attaquant à contourner et à se coincer. Ne pose pas le tapis là où un gadget allié (barbelés, Prisma, mine Gu) empêche le placement. Le 9mm C1 a un recul très faible, joue-le en 1x et vise la tête depuis un angle court."}},{"name":"Valkyrie","side":"defense","roles":["Intel","Support"],"primaries":["MPX","SPAS-12"],"secondaries":["D-50","Glaive-12"],"gadgets":["Impact Grenade","Nitro Cell"],"gadget":{"name":"Black Eye","desc":"Trois caméras collantes lancées à distance, visibles par toute la défense."},"meta":{"primary":"MPX","primaryAttach":{"sights":"1x","barrels":"Flash Hider","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"D-50","secondaryAttach":{},"gadget":"Impact Grenade","tips":"Les caméras doivent regarder un angle que personne ne peut couvrir, pas le site lui-même : une caméra au-dessus d'une porte d'entrée vaut plus que trois caméras dans la pièce. Sors une caméra en prep pour avoir l'info de la poussée, puis garde les deux autres pour le milieu de manche. Appelle les positions à voix haute : Valkyrie perd la moitié de sa valeur si personne ne regarde ses caméras. La Y11S3.2 t'a donné le Glaive-12 en secondaire pour ouvrir des lignes de vue, mais le D-50 reste le choix pour gagner les duels."}},{"name":"Caveira","side":"defense","roles":["Intel","Crowd Control"],"primaries":["M12","SPAS-15"],"secondaries":["Luison"],"gadgets":["Proximity Alarm","Impact Grenade","Observation Blocker"],"gadget":{"name":"Silent Step","desc":"Déplacement silencieux qui permet d'approcher sans bruit et de mener un interrogatoire."},"meta":{"primary":"M12","primaryAttach":{"sights":"1x","barrels":"Suppressor","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"Luison","secondaryAttach":{},"gadget":"Proximity Alarm","tips":"Le Luison met à terre sans tuer : c'est ton seul moyen d'interroger, donc ne finis jamais un attaquant au sol avec une autre arme. Silent Step se joue sur des timings courts, pas en permanence, sinon tu perds l'info de tes propres pas. Ton objectif n'est pas de tuer mais de faire perdre du temps à l'attaque et de révéler la position de toute l'équipe après un interrogatoire. Les alarmes de proximité posées sur tes flancs te préviennent quand l'attaque décide de te chasser."}},{"name":"Echo","side":"defense","roles":["Intel","Crowd Control"],"primaries":["MP5SD","SuperNova"],"secondaries":["Bearing 9","P229"],"gadgets":["Impact Grenade","Deployable Shield"],"gadget":{"name":"Yokai","desc":"Deux drones collés au plafond qui aveuglent et assourdissent les attaquants dans un périmètre."},"meta":{"primary":"MP5SD","primaryAttach":{"sights":"2.5x","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"Bearing 9","secondaryAttach":{"sights":"1x"},"gadget":"Deployable Shield","tips":"Les Yokai sont ton principal outil de retardement : aveugle l'attaquant qui plante ou qui couvre son coéquipier, jamais celui qui est déjà en duel avec un allié. Garde un drone en réserve pour la fin de manche, c'est là qu'il fait gagner la manche. Le MP5SD est le seul SMG défensif qui garde une lunette 2.5x, ce qui te permet de tenir un angle long que personne d'autre ne peut couvrir. Le bruit du drone te trahit : change de plafond après chaque utilisation."}},{"name":"Mira","side":"defense","roles":["Intel","Support"],"primaries":["Vector .45 ACP","ITA12L"],"secondaries":["USP40","ITA12S"],"gadgets":["Proximity Alarm","Nitro Cell"],"gadget":{"name":"Black Mirror","desc":"Deux fenêtres pare-balles à sens unique posées dans un mur renforcé, ouvrables à distance."},"meta":{"primary":"Vector .45 ACP","primaryAttach":{"sights":"1x","barrels":"Compensator","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"ITA12S","secondaryAttach":{"sights":"1x"},"gadget":"Nitro Cell","tips":"Mira est bannie dans près de neuf parties classées sur dix : prépare toujours un plan sans elle. Pose le miroir au niveau du torse, pas plus haut, pour voir les jambes et le plant sans exposer ta tête. Ouvre la vitre avec le C4 déjà prêt si l'attaquant s'arrête devant : la fenêtre ouverte est une ligne de tir à double sens. Le Vector tue un attaquant 2 armures en environ 200 ms, mais seulement à courte distance, donc reste collé à ton angle."}},{"name":"Lesion","side":"defense","roles":["Anti-Entry","Trapper"],"primaries":["T-5 SMG","SIX12 SD"],"secondaries":["Q-929"],"gadgets":["Observation Blocker","Bulletproof Camera"],"gadget":{"name":"Gu Mine","desc":"Mines toxiques invisibles qui ralentissent et blessent l'attaquant qui marche dessus."},"meta":{"primary":"T-5 SMG","primaryAttach":{"sights":"1x","barrels":"Flash Hider","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"Q-929","secondaryAttach":{"sights":"1x"},"gadget":"Bulletproof Camera","tips":"Les mines Gu se gagnent avec le temps : pose-en deux tôt sur les axes probables, puis garde les suivantes pour les rotations de milieu de manche. Une mine posée devant un tapis de Frost ou des barbelés transforme un simple dégât en mise à mort. Écoute le bruit de la mine : il te donne l'axe exact de la poussée et te permet de flanker. Le T-5 est l'un des meilleurs SMG défensifs, joue-le en 1x avec poignée verticale."}},{"name":"Ela","side":"defense","roles":["Crowd Control","Trapper"],"primaries":["Scorpion EVO 3 A1","FO-12"],"secondaries":["RG15"],"gadgets":["Barbed Wire","Deployable Shield","Impact Grenade"],"gadget":{"name":"Grzmot Mine","desc":"Trois mines de concussion collantes qui désorientent et brouillent la visée à proximité."},"meta":{"primary":"Scorpion EVO 3 A1","primaryAttach":{"sights":"1x","barrels":"Compensator","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"RG15","secondaryAttach":{"sights":"1x"},"gadget":"Barbed Wire","tips":"Place les Grzmot en hauteur, hors de portée de vue, sur les axes d'entrée : l'attaquant doit être touché en franchissant la porte, pas en la regardant. Une mine posée derrière des barbelés ou un bouclier cumule la désorientation et le ralentissement. Les mines se déclenchent à proximité, donc ne les colle pas là où ton équipe circule en permanence. Le Scorpion a un recul vertical marqué : compenseur et poignée verticale sont obligatoires."}},{"name":"Vigil","side":"defense","roles":["Anti-Gadget","Crowd Control"],"primaries":["K1A","BOSG.12.2"],"secondaries":["C75 Auto","SMG-12"],"gadgets":["Bulletproof Camera","Impact Grenade"],"gadget":{"name":"ERC-7","desc":"Camouflage électronique qui efface sa silhouette des caméras et des drones tant qu'il est actif."},"meta":{"primary":"K1A","primaryAttach":{"sights":"1x","barrels":"Flash Hider","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"C75 Auto","secondaryAttach":{"sights":"1x"},"gadget":"Bulletproof Camera","tips":"Utilise l'ERC-7 par courtes fenêtres de deux ou trois secondes pour traverser une zone couverte par les drones, pas pour rester invisible en boucle. Le gadget ne te cache pas à l'œil nu et ne bloque pas les scans : un Lion ou un Dokkaebi te révèlent quand même. Ton rôle est de harceler les flancs et de couper les rotations, puis de revenir sur le site quand l'attaque plante. Oublie le SMG-12 depuis sa baisse à 16 dégâts, prends le C75 Auto."}},{"name":"Alibi","side":"defense","roles":["Intel","Trapper"],"primaries":["Mx4 Storm","ACS12"],"secondaries":["Keratos .357","Bailiff 410"],"gadgets":["Proximity Alarm","Observation Blocker"],"gadget":{"name":"Prisma","desc":"Hologrammes identiques à Alibi qui marquent et révèlent l'attaquant qui les touche."},"meta":{"primary":"Mx4 Storm","primaryAttach":{"sights":"1x","barrels":"Compensator","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"Bailiff 410","secondaryAttach":{"sights":"1x"},"gadget":"Proximity Alarm","tips":"Pose les Prisma dans des endroits où un défenseur pourrait réellement se tenir : un hologramme au milieu d'un couloir ne trompe personne. Le vrai gain est le marquage : un attaquant qui tire sur un Prisma est révélé pendant plusieurs secondes, ce qui vaut plus que le leurre. Change l'emplacement des hologrammes à chaque manche, sinon l'attaque apprend le setup. Depuis la Y11S4 l'ACS12 est passé à 45 dégâts, ce qui en fait une option de niche et non plus un slug dominant."}},{"name":"Maestro","side":"defense","roles":["Anti-Gadget","Intel"],"primaries":["ALDA 5.56","ACS12"],"secondaries":["Keratos .357","Bailiff 410"],"gadgets":["Barbed Wire","Impact Grenade","Observation Blocker"],"gadget":{"name":"Evil Eye","desc":"Deux caméras-tourelles blindées qui voient à travers la fumée et tirent un laser."},"meta":{"primary":"ALDA 5.56","primaryAttach":{"sights":"1x","barrels":"Flash Hider","grips":"Vertical Grip","under":"Laser Sight"},"secondary":"Bailiff 410","secondaryAttach":{"sights":"1x"},"gadget":"Barbed Wire","tips":"Place les Evil Eye au ras du sol ou en hauteur, jamais à hauteur d'épaule : l'attaquant doit devoir s'exposer pour les casser. Ouvre le volet seulement pour tirer ou pour voir à travers la fumée, sinon tu offres une cible gratuite. Ta batterie tient neuf secondes depuis la Y11S3.1, ce qui te laisse le temps de casser un drone ou de finir un attaquant blessé. L'ALDA est une LMG défensive avec un chargeur énorme : tiens les angles longs et prépare-toi à pré-tirer."}},{"name":"Kaid","side":"defense","roles":["Anti-Entry","Anti-Gadget"],"primaries":["AUG A3","TCSG12"],"secondaries":[".44 Mag Semi-Auto","LFP586"],"gadgets":["Barbed Wire","Nitro Cell","Observation Blocker"],"gadget":{"name":"Rtila Electroclaw","desc":"Deux électro-griffes lancées à distance qui électrifient murs, trappes, barbelés et boucliers."},"meta":{"primary":"AUG A3","primaryAttach":{"sights":"1x","barrels":"Flash Hider","grips":"Vertical Grip","under":"Laser Sight"},"secondary":".44 Mag Semi-Auto","secondaryAttach":{},"gadget":"Nitro Cell","tips":"L'Electroclaw se lance : tu peux électrifier un mur que tu ne peux pas atteindre, y compris une trappe au plafond. Vise la zone métallique à moins d'un mètre, la griffe n'électrifie qu'un rayon réduit. Avec la baisse du TCSG12 à 50 dégâts en Y11S4, l'AUG A3 devient l'arme par défaut et tu gardes le slug seulement pour les sites à longue ligne de vue. Kaid est banni dans une partie classée sur deux : aie toujours un second anti-brèche dans ton pool."}},{"name":"Clash","side":"defense","roles":["Intel","Crowd Control"],"primaries":["CCE Shield MK2"],"secondaries":["P-10C","SPSMG9","Super Shorty"],"gadgets":["Barbed Wire","Impact Grenade"],"gadget":{"name":"CCE Shield MK2","desc":"Bouclier électrifié qui ralentit et brûle les attaquants trop proches."},"meta":{"primary":"CCE Shield MK2","primaryAttach":{},"secondary":"SPSMG9","secondaryAttach":{"sights":"1x","barrels":"Flash Hider","grips":"Vertical Grip","under":"Laser Sight"},"gadget":"Barbed Wire","tips":"En Y11S4 le bouclier de Clash s'ancre au sol : plante-le dans un couloir pour couper la rotation, puis recule pour taser à distance. Utilise le barbelé juste devant le bouclier pour ralentir la personne qui tente de le contourner, et taser à travers : le combo ralentissement + dégâts force l'attaquant à reculer ou à gaspiller de l'utilité. Ne reste jamais seul face à deux attaquants : le bouclier ne protège que l'avant, donc colle un mur ou un coéquipier dans ton dos. Contre un push de shield, garde le bouclier en mode large et déclenche le taser au moment où il s'engage, jamais avant. Ton rôle n'est pas de tuer mais de gagner 10 secondes sur la plante : recule dès que le bouclier est cassé."}},{"name":"Mozzie","side":"defense","roles":["Anti-Gadget","Intel"],"primaries":["Commando 9","P10 RONI"],"secondaries":["SDP 9mm","Super Shorty"],"gadgets":["Barbed Wire","Nitro Cell","Impact Grenade"],"gadget":{"name":"Pest Launcher","desc":"Araignées robots qui piratent les drones attaquants pour ton équipe."},"meta":{"primary":"Commando 9","primaryAttach":{"sights":"1.5x","barrels":"Flash Hider","grips":"Vertical Grip"},"secondary":"SDP 9mm","secondaryAttach":{"sights":"1x","barrels":"Muzzle Brake"},"gadget":"Nitro Cell","tips":"Le Commando 9 a été buff à 38 dégâts en Y11S3.3 : c'est ton arme de référence, le P10 RONI ne reste valable que si tu veux la cadence en très courte portée. Place tes Pest dès la phase de préparation sur les points d'entrée de drones (fenêtres, escaliers, toits) et non sur site : tu veux voler les drones de repérage, pas ceux qui arrivent déjà sur le point. Un drone volé doit être garé dans un coin que les attaquants ne nettoient jamais, et bougé seulement pour du flash-info, sinon tu le perds. Garde le C4 pour la plante et pour punir un shield qui avance : tu n'as pas besoin de gadget anti-utility, tes Pest le sont déjà. En fin de round, tes drones volés remplacent les caméras mortes : annonce les rotations, c'est là que Mozzie gagne les manches."}},{"name":"Warden","side":"defense","roles":["Intel","Anti-Gadget"],"primaries":["M590A1","MPX","MBZ-19"],"secondaries":["P-10C","SMG-12"],"gadgets":["Deployable Shield","Nitro Cell","Observation Blocker"],"gadget":{"name":"Glance Smart Glasses","desc":"Lunettes qui voient à travers la fumée et annulent les flashs."},"meta":{"primary":"MBZ-19","primaryAttach":{"sights":"1.5x","barrels":"Flash Hider","grips":"Vertical Grip"},"secondary":"SMG-12","secondaryAttach":{"sights":"1x","grips":"Vertical Grip"},"gadget":"Nitro Cell","tips":"Le MBZ-19 arrive en Y11S4 avec 64 balles à 33 dégâts : c'est désormais l'arme par défaut de Warden, le MPX ne reste que pour la mobilité pure. Garde tes Glance pour réagir, pas pour anticiper : active-les au moment où la fumée tombe ou quand tu entends un flash partir, jamais en avance car la recharge te laisse nu. Le vrai combo Y11S4 est défensif : fumée adverse sur la plante, tu actives, tu vois à travers et tu tires pendant qu'ils croient être couverts — reste immobile pendant l'activation sinon la vision thermique coupe. Place le C4 dans l'axe de la plante plutôt que sur la porte, et sers-toi de l'Observation Blocker pour casser les drones qui viennent vérifier si tu tiens l'angle. Warden est monté en B cette saison : joue-le en anchor agressif sur les sites à fumée, pas en roamer."}},{"name":"Goyo","side":"defense","roles":["Anti-Entry","Trapper"],"primaries":["Vector .45 ACP","TCSG12"],"secondaries":["P229"],"gadgets":["Proximity Alarm","Bulletproof Camera","Impact Grenade"],"gadget":{"name":"Volcán Canister","desc":"Bouclier piégé qui embrase toute la zone quand on le déclenche."},"meta":{"primary":"Vector .45 ACP","primaryAttach":{"sights":"1x","barrels":"Compensator","grips":"Vertical Grip"},"secondary":"P229","secondaryAttach":{"sights":"1x","barrels":"Muzzle Brake"},"gadget":"Proximity Alarm","tips":"Avec la chute du TCSG12 à 50 dégâts en Y11S4, Goyo passe clairement sur le Vector .45 ACP : 1 200 coups/minute, c'est le meilleur duello courte portée de la défense. Pose tes Volcán en travers des couloirs d'approche et non sur le point : tu veux couper la rotation après la plante, pas brûler ton propre site. L'impact grenade reste ton meilleur déclencheur à distance — tire le bouclier depuis un angle sûr pour enflammer un attaquant qui tente de passer sans exposer ta tête. Ne gaspille pas les trois canisters au prep : garde-en un pour la phase de plante, c'est là qu'un mur de feu gagne la manche. Avec le Vector, joue proche du site et laisse un coéquipier tenir l'angle long, sinon tu te fais ouvrir avant que le feu serve."}},{"name":"Wamai","side":"defense","roles":["Anti-Gadget","Trapper"],"primaries":["AUG A2","MP5K"],"secondaries":["Super Shorty","P12","Keratos .357"],"gadgets":["Deployable Shield","Proximity Alarm","Nitro Cell"],"gadget":{"name":"Mag-NET System","desc":"Disque aimanté qui détourne puis fait exploser les projectiles ennemis."},"meta":{"primary":"MP5K","primaryAttach":{"sights":"1x","barrels":"Flash Hider","grips":"Vertical Grip"},"secondary":"Super Shorty","secondaryAttach":{"under":"Laser Sight"},"gadget":"Deployable Shield","tips":"Le MP5K reste le choix sûr : recul quasi nul, tu tiens les angles longs sans dépendre du skill. Tes Mag-NET doivent couvrir les gadgets qui cassent ta défense, pas les grenades : colle-les au-dessus des murs renforcés et devant les shields pour avaler les charges de brèche et les projectiles de drone. Place-les en hauteur et décalés, sinon les attaquants les détruisent à la première passe de drone. Le Super Shorty te donne l'ouverture de rotation : perce un trou à côté de ton Mag-NET pour pouvoir le défendre sans t'exposer. En Y11S4 Wamai est surtout un anti-utility de second rideau : deux disques bien placés valent mieux que cinq posés au hasard sur site."}},{"name":"Oryx","side":"defense","roles":["Support"],"primaries":["SPAS-12","T-5 SMG"],"secondaries":["Bailiff 410","Reaper MK2","USP40"],"gadgets":["Barbed Wire","Proximity Alarm"],"gadget":{"name":"Remah Dash","desc":"Charge qui te propulse, ouvre les murs et renverse les attaquants."},"meta":{"primary":"T-5 SMG","primaryAttach":{"sights":"1.5x","barrels":"Flash Hider","grips":"Vertical Grip"},"secondary":"Bailiff 410","secondaryAttach":{"under":"Laser Sight"},"gadget":"Barbed Wire","tips":"Le Remah Dash n'est pas une mobilité gratuite : chaque passage à travers un mur te coûte de la vie, donc ouvre un seul mur de rotation par round et garde le reste pour les esquives. Sers-t'en pour casser un angle : dash latéral pendant que l'attaquant pré-aim, tu réapparais hors de sa ligne. Le vrai gain en Y11S4, c'est la hatch : monte par les trappes ouvertes pour prendre les attaquants à revers pendant qu'ils regardent le site, puis redescends sans bruit. Barbelé devant la trappe pour entendre l'approche, et Bailiff pour ouvrir les murs sans gaspiller de vie. Ne dash jamais dans une pièce non nettoyée : tu arrives avec 50 PV et aucune information."}},{"name":"Melusi","side":"defense","roles":["Intel","Crowd Control"],"primaries":["MP5","Super 90"],"secondaries":["ITA12S","RG15"],"gadgets":["Bulletproof Camera","Impact Grenade"],"gadget":{"name":"Banshee Sonic Defense","desc":"Haut-parleur blindé qui ralentit et assourdit les attaquants à portée."},"meta":{"primary":"MP5","primaryAttach":{"sights":"1.5x","barrels":"Flash Hider","grips":"Vertical Grip"},"secondary":"ITA12S","secondaryAttach":{"under":"Laser Sight"},"gadget":"Bulletproof Camera","tips":"Place les Banshee en quinconce, jamais deux au même endroit : un attaquant qui entre dans le premier son se fait ralentir et le second couvre la sortie de la zone. Le point clé, c'est de les coller aux murs que les attaquants doivent contourner — le ralentissement ne sert que s'il les empêche de franchir un seuil sous ton feu. La caméra pare-balles te permet de déclencher ton angle au bon moment plutôt qu'à l'aveugle. Contre les Banshee, l'adversaire doit gaspiller de l'utilité (EMP, charges) : c'est déjà une victoire, donc ne les expose pas au tir direct. En Y11S4 Melusi se joue en flex derrière le site, pas en roam profond : ton utilité ne vaut que si tu es vivante pour la défendre."}},{"name":"Aruni","side":"defense","roles":["Anti-Entry","Anti-Gadget"],"primaries":["P10 RONI","Mk 14 EBR"],"secondaries":["PRB92"],"gadgets":["Bulletproof Camera","Barbed Wire"],"gadget":{"name":"Surya Gate","desc":"Porte laser qui brûle et ralentit quiconque la traverse."},"meta":{"primary":"P10 RONI","primaryAttach":{"sights":"1.5x","barrels":"Flash Hider","grips":"Angled Grip"},"secondary":"PRB92","secondaryAttach":{"sights":"1x","barrels":"Muzzle Brake"},"gadget":"Barbed Wire","tips":"Le P10 RONI reste devant le Mk 14 EBR : la DMR est trop lente pour un défenseur qui doit tenir plusieurs angles. Chaque Surya Gate a deux vies : la première grille un attaquant qui passe, la seconde te prévient qu'il revient, donc place-les sur les seuils obligatoires (fenêtres, portes de rotation, trappes) et non dans des couloirs ouverts. Tu peux tirer à travers ta propre gate sans dégâts : c'est ta ligne de feu la plus rentable, tiens l'angle depuis l'autre côté. Le barbelé devant la gate transforme un simple ralentissement en exécution. Ne laisse jamais une gate allumée sur ton propre chemin de rotation : c'est toi qui la paieras."}},{"name":"Thunderbird","side":"defense","roles":["Support"],"primaries":["SPAS-15","Spear .308","MBZ-19"],"secondaries":["Bearing 9","Q-929","ITA12S"],"gadgets":["Barbed Wire","Bulletproof Camera","Deployable Shield"],"gadget":{"name":"Kóna Station","desc":"Station qui soigne ou relève automatiquement les opérateurs à portée."},"meta":{"primary":"MBZ-19","primaryAttach":{"sights":"1.5x","barrels":"Flash Hider","grips":"Vertical Grip"},"secondary":"Bearing 9","secondaryAttach":{"sights":"1x","barrels":"Extended Barrel"},"gadget":"Barbed Wire","tips":"Y11S4 est une saison Thunderbird : quatre Kóna Stations, 10 secondes de recharge, et une station qui purge stun et concussion. Pose-les derrière un cover sur le site, jamais dans le couloir d'approche — sinon tu soignes les attaquants qui passent. Le vrai usage compétitif, c'est le re-soin pendant le trade : tu prends un duel, tu recules de trois mètres, tu remontes à 100 PV, tu re-engage, l'adversaire non. Une station gardée par un barbelé devient un point de contention impossible à contester sans gaspiller de l'explosif. Le MBZ-19 (64 balles) est ton arme par défaut, le Spear .308 ne reste utile que si tu tiens un angle long. Contre Thunderbird, repère les stations au drone et détruis-les avant de t'engager : sans elles, elle n'a plus de kit."}},{"name":"Thorn","side":"defense","roles":["Anti-Entry","Trapper"],"primaries":["UZK50Gi","M870"],"secondaries":["1911 TACOPS","C75 Auto"],"gadgets":["Deployable Shield","Barbed Wire"],"gadget":{"name":"Razorbloom Shell","desc":"Piège qui projette des lames tranchantes dans toutes les directions."},"meta":{"primary":"UZK50Gi","primaryAttach":{"sights":"1.5x","barrels":"Flash Hider","grips":"Vertical Grip"},"secondary":"C75 Auto","secondaryAttach":{"barrels":"Suppressor"},"gadget":"Barbed Wire","tips":"Thorn est S-tier en Y11S4 : le Razorbloom n'a pas besoin d'être mortel, il a besoin d'être incontournable. Pose-le derrière un angle de mur, à hauteur de hanche, là où le projectile part sans être vu — un piège visible ne tue personne. Les meilleurs placements sont les seuils de fenêtre et les coins de rotation : l'attaquant qui entre est forcé de reculer dans ton barbelé. Ne tire pas pour déclencher le piège, laisse-le faire : ton temps de réaction doit servir à tenir l'angle de repli. Deux pièges qui couvrent la même entrée valent mieux qu'un piège sur chaque porte du site. Le UZK50Gi avec 1.5x te donne le duello moyen que le M870 ne permet pas."}},{"name":"Azami","side":"defense","roles":["Anti-Entry","Support"],"primaries":["9x19VSN","ACS12"],"secondaries":["D-50"],"gadgets":["Impact Grenade","Barbed Wire"],"gadget":{"name":"Kiba Barrier","desc":"Kunaï qui déploie une barrière balistique colmatant les ouvertures."},"meta":{"primary":"9x19VSN","primaryAttach":{"sights":"1.5x","barrels":"Flash Hider","grips":"Vertical Grip"},"secondary":"D-50","secondaryAttach":{"barrels":"Muzzle Brake"},"gadget":"Barbed Wire","tips":"Avec l'ACS12 nerfé en Y11S4 (45 dégâts, 20 balles), le 9x19VSN redevient l'arme par défaut d'Azami : la Kiba n'a pas besoin d'un shotgun pour ouvrir des trous. Chaque barrière doit créer un angle, pas boucher un mur : monte une Kiba à mi-hauteur pour te donner un meurtrière, ou double une ouverture pour forcer l'attaquant à dépenser de l'explosif. Deux Kiba au même endroit = un mur renforcé gratuit qui ne coûte rien à l'équipe. Garde l'impact pour ouvrir ta propre rotation plutôt que pour le kill, et barbelé devant chaque Kiba pour punir celui qui la casse. Azami reste top tier parce qu'elle gagne du temps de pose : ta première Kiba doit toujours protéger la plante, pas ta fuite."}},{"name":"Solis","side":"defense","roles":["Support","Intel"],"primaries":["ITA12L","P90"],"secondaries":["SMG-11"],"gadgets":["Impact Grenade","Proximity Alarm"],"gadget":{"name":"SPEC-IO Electro-Sensor","desc":"Scanner qui détecte et marque les gadgets électroniques ennemis."},"meta":{"primary":"P90","primaryAttach":{"sights":"1.5x","barrels":"Flash Hider","grips":"Vertical Grip"},"secondary":"SMG-11","secondaryAttach":{"sights":"1x","grips":"Vertical Grip"},"gadget":"Proximity Alarm","tips":"Le SPEC-IO n'est pas un mur de caméras, c'est un compteur d'utilité : scanne pendant le prep pour chiffrer ce que l'attaque amène, puis garde une charge pour le moment où ils posent le défuseur. Marque les drones et les charges plutôt que les opérateurs : une marque sur gadget casse une exécution, une marque sur joueur se contente d'informer. Le P90 + SMG-11 est le duo le plus polyvalent de la défense : P90 pour l'angle moyen, SMG-11 pour finir à bout portant. Attention, le scan te rend vulnérable et signale ta position : jamais dans une ligne de tir ouverte. En Y11S4, Solis se joue en deuxième rideau, pas en roamer isolée."}},{"name":"Fenrir","side":"defense","roles":["Trapper","Crowd Control"],"primaries":["SASG-12","MP7"],"secondaries":["5.7 USG"],"gadgets":["Bulletproof Camera","Observation Blocker"],"gadget":{"name":"F-NATT Dread Mine","desc":"Mine qui aveugle et panique les attaquants entrant dans son champ."},"meta":{"primary":"MP7","primaryAttach":{"sights":"1.5x","barrels":"Flash Hider","grips":"Vertical Grip"},"secondary":"5.7 USG","secondaryAttach":{"barrels":"Muzzle Brake"},"gadget":"Bulletproof Camera","tips":"Fenrir est A-tier en Y11S4 parce qu'il contrôle le rythme : cinq mines, trois actives, et l'adversaire ne sait jamais lesquelles. Active-les au moment exact où l'attaquant entre dans le champ, pas à l'avance — une mine active trop tôt se contourne, une mine qui s'arme sur le seuil le fait paniquer en pleine entrée. Place-les en hauteur, invisibles depuis le couloir : la mine doit être découverte par la caméra, pas par l'œil. Le combo caméra pare-balles + mine est ton meilleur outil : tu vois, tu armes, tu tires. Garde une mine en réserve pour la plante, c'est là qu'un écran noir gagne la manche. Le MP7 avec 1.5x reste supérieur au SASG-12 hors combat rapproché."}},{"name":"Tubarão","side":"defense","roles":["Crowd Control","Anti-Gadget"],"primaries":["MPX","AR-15.50"],"secondaries":["P226 Mk 25"],"gadgets":["Nitro Cell","Proximity Alarm"],"gadget":{"name":"Zoto Canister","desc":"Cryo qui ralentit les attaquants et gèle les gadgets ennemis."},"meta":{"primary":"MPX","primaryAttach":{"sights":"1.5x","barrels":"Flash Hider","grips":"Vertical Grip"},"secondary":"P226 Mk 25","secondaryAttach":{"barrels":"Muzzle Brake"},"gadget":"Nitro Cell","tips":"Le Zoto est un anti-execute, pas un piège : garde-le pour le moment où l'attaque entre sur site, et lance-le sur le seuil pour geler la charge de brèche en cours de pose. Une zone gelée laisse des traces de pas : utilise-les pour confirmer une rotation sans exposer ta tête. Le combo Zoto + C4 est redoutable en Y11S4 : tu ralentis, ils ne peuvent plus esquiver, tu déclenches. Ne gaspille pas les trois canisters sur des drones ou des angles vides, tu veux deux zones gelées sur les entrées principales. Le MPX couvre la moyenne portée, l'AR-15.50 ne sort que si le site exige un angle long et que tu es prêt à payer la cadence lente."}},{"name":"Skopós","side":"defense","roles":["Intel","Support"],"primaries":["PCX-33"],"secondaries":["P229"],"gadgets":["Impact Grenade","Proximity Alarm"],"gadget":{"name":"V10 Pantheon Shells","desc":"Deux coques robotisées que tu contrôles à tour de rôle."},"meta":{"primary":"PCX-33","primaryAttach":{"sights":"1x","barrels":"Flash Hider","grips":"Vertical Grip"},"secondary":"P229","secondaryAttach":{"barrels":"Muzzle Brake"},"gadget":"Proximity Alarm","tips":"Skopós n'a qu'un seul fusil et un seul viseur possible (1x) : tout se joue sur le placement des coques. Laisse toujours la coque inactive sur site, bouclier déployé, et joue l'autre en avant — si on détruit une coque tu perds les deux, donc ne les colle jamais dans le même couloir. Le switch doit être un réflexe de repli : quand la coque active prend du feu, tu changes et tu réapparais à l'autre bout, avec la caméra qui continue d'informer. Ton alarme de proximité couvre la coque inactive, c'est la seule façon de savoir qu'on la contourne. En Y11S4 Skopós est un opérateur d'information avant tout : deux points de vue valent plus qu'un duello gagné."}},{"name":"Denari","side":"defense","roles":["Anti-Entry","Crowd Control"],"primaries":["Scorpion EVO 3 A1","FMG-9"],"secondaries":["Glaive-12","P226 Mk 25"],"gadgets":["Observation Blocker","Deployable Shield"],"gadget":{"name":"T.R.I.P. Connector","desc":"Lasers tendus entre deux modules qui blessent et ralentissent."},"meta":{"primary":"Scorpion EVO 3 A1","primaryAttach":{"sights":"1x","barrels":"Compensator","grips":"Vertical Grip"},"secondary":"Glaive-12","secondaryAttach":{"under":"Laser Sight"},"gadget":"Deployable Shield","tips":"Le T.R.I.P. est un filet, pas une alarme : deux modules suffisent à fermer un couloir, quatre créent une toile qui couvre toute une pièce. Place-les à hauteur de torse pour que le laser coupe la ligne de course, et jamais en travers de ta propre rotation. Une fois la toile en place, tu n'as plus besoin de tenir l'angle toi-même : recule et tiens le point de repli, c'est comme ça que Denari gagne des duels sans s'exposer. Le Scorpion EVO 3 A1 (1 080 coups/minute) est excellent à courte portée mais vide vite : 1x et compensateur pour rester précis sous rafale. En Y11S4 Denari est A-tier sur les sites fermés : sur les sites ouverts, prends le shield et joue le filet en protection de plante."}},{"name":"Noor","side":"defense","roles":["Anti-Entry","Crowd Control"],"primaries":["Commando 9","ALDA 5.56"],"secondaries":["1911 TACOPS","Bailiff 410"],"gadgets":["Deployable Shield","Barbed Wire"],"gadget":{"name":"Horus Lance Launcher","desc":"Lances qui traversent boucliers et murs puis s'embrasent."},"meta":{"primary":"Commando 9","primaryAttach":{"sights":"1.5x","barrels":"Flash Hider","grips":"Vertical Grip"},"secondary":"Bailiff 410","secondaryAttach":{"under":"Laser Sight"},"gadget":"Barbed Wire","tips":"Depuis le buff Y11S3.2, le Horus Lance perce en 1,5 s, casse 100 % de la garde d'un bouclier et sort en 0,4 s : Noor est devenu le meilleur anti-shield du jeu. Tire tes lances dans les murs et les sols que les attaquants longent, pas dans le vide devant eux — les éclats brûlent des deux côtés de la surface et couvrent une zone que tu ne vois pas. Le combo gagnant est avec Castle ou Azami : leurs panneaux et barrières créent des points d'impact parfaits. Garde deux lances pour la phase de plante et tire-les sur le défuseur : les flammes forcent l'annulation. Barbelé devant tes lignes de lance pour ralentir la sortie de zone. Le Commando 9 (38 dégâts) est meilleur que l'ALDA pour un défenseur qui bouge ; le Bailiff ouvre les rotations sans consommer de lance."}}]};
+        /* ===================================================================
+           3b. OPÉRATEURS — base vérifiée Y11S4
+           Grille d'icônes dans l'ordre officiel de sortie, puis fiche
+           complète : armes, accessoires compatibles, gadgets, loadout méta.
+           Les visuels (emblèmes, portraits, schémas d'armes) sont dessinés
+           en SVG : aucun fichier externe, aucune image officielle.
+           =================================================================== */
 
-          /* --- Défenseurs --- */
-          { name: 'Smoke', org: 'SAS', side: 'defense', roles: ['Denial', 'Retake'], up: 'Blocage d’accès et dégâts de zone pour tenir les dernières secondes', down: 'Doit rester en vie pour rendre ses grenades', syn: 'Mute, Castle, Mira', counter: 'Thatcher, Twitch, Flores' },
-          { name: 'Mute', org: 'SAS', side: 'defense', roles: ['Anti-gadget', 'Anchor'], up: 'Coupe drones et gadgets, ralentit énormément l’attaque', down: 'Couverture limitée à des zones précises', syn: 'Bandit, Mira, Castle', counter: 'Thatcher, Twitch, Flores' },
-          { name: 'Castle', org: 'FBI SWAT', side: 'defense', roles: ['Denial', 'Anchor'], up: 'Barricades pare-balles qui forcent les utilitaires', down: 'Peut bloquer les rotations des défenseurs', syn: 'Mute, Smoke, Valkyrie', counter: 'Sledge, Buck, Ash' },
-          { name: 'Pulse', org: 'FBI SWAT', side: 'defense', roles: ['Info', 'Roam'], up: 'Détecte à travers les murs, parfait pour les duels verticaux', down: 'Très fragile sans couvert ni info d’équipe', syn: 'Caveira, Valkyrie, Smoke', counter: 'Dokkaebi, Lion, Deimos' },
-          { name: 'Doc', org: 'GIGN', side: 'defense', roles: ['Support', 'Anchor'], up: 'Soigne et relève à distance, rallonge les duels', down: 'Aucun outil de denial pur', syn: 'Rook, Mira, Smoke', counter: 'Dokkaebi, Twitch' },
-          { name: 'Rook', org: 'GIGN', side: 'defense', roles: ['Support', 'Anchor'], up: 'Armures pour toute l’équipe, valeur constante même mort', down: 'Impact direct faible hors duels', syn: 'Doc, Smoke, Mira', counter: 'Ash, Buck' },
-          { name: 'Kapkan', org: 'Spetsnaz', side: 'defense', roles: ['Anti-push', 'Roam'], up: 'Pièges invisibles qui coûtent du temps et de la vie', down: 'Contournable par une équipe qui drone', syn: 'Lesion, Frost, Maestro', counter: 'IQ, Twitch, Sledge' },
-          { name: 'Jäger', org: 'GSG 9', side: 'defense', roles: ['Anti-gadget', 'Roam'], up: 'Détruit les projectiles, protège les setups de gadget', down: 'Doit être placé tôt, déplacement coûteux', syn: 'Mira, Valkyrie, Wamai', counter: 'Thatcher, Zofia, Ace' },
-          { name: 'Bandit', org: 'GSG 9', side: 'defense', roles: ['Hard denial', 'Roam'], up: 'Tricking électrique, empêche les hard breach en rythme', down: 'Danger de l’électrocution de gadgets alliés', syn: 'Mute, Kaid, Mira', counter: 'Thatcher, Kali, Maverick' },
-          { name: 'Frost', org: 'JTF2', side: 'defense', roles: ['Anti-push', 'Anchor'], up: 'Pièges qui immobilisent et tuent en fin de manche', down: 'Très visible pour une équipe attentive', syn: 'Lesion, Smoke, Castle', counter: 'IQ, Twitch, Buck' },
-          { name: 'Valkyrie', org: 'Navy SEAL', side: 'defense', roles: ['Info', 'Retake'], up: 'Caméras extérieures qui portent l’info et les retakes', down: 'Caméras destructibles, dépend de la communication', syn: 'Pulse, Doc, Smoke', counter: 'Dokkaebi, Twitch, IQ' },
-          { name: 'Caveira', org: 'BOPE', side: 'defense', roles: ['Roam', 'Info'], up: 'Interrogation qui casse une attaque mal coordonnée', down: 'Très dépendante du silence et du timing', syn: 'Pulse, Vigil, Lesion', counter: 'Dokkaebi, Lion, Nomad' },
-          { name: 'Mira', org: 'GARRA', side: 'defense', roles: ['Anchor', 'Info'], up: 'Miradors qui changent complètement la lecture d’un site', down: 'Le mur doit être préparé, destructible', syn: 'Jäger, Smoke, Bandit', counter: 'Twitch, Flores, Sledge' },
-          { name: 'Lesion', org: 'JTF2', side: 'defense', roles: ['Anti-push', 'Info'], up: 'Mines qui ralentissent, révèlent et punissent les pushes rapides', down: 'Montée en puissance lente', syn: 'Kapkan, Frost, Smoke', counter: 'Flores, Twitch' },
-          { name: 'Vigil', org: '707th SMB', side: 'defense', roles: ['Roam', 'Info'], up: 'Invisible aux drones, ennemi des roam clears trop lents', down: 'Aucune utilité d’équipe directe', syn: 'Pulse, Caveira, Valkyrie', counter: 'Dokkaebi, Lion, Deimos' },
-          { name: 'Maestro', org: 'GARRA', side: 'defense', roles: ['Info', 'Anti-gadget'], up: 'Caméras létales qui contrent les utilitaires mous', down: 'Caméras aveuglables, lentes à repositionner', syn: 'Kapkan, Mira, Wamai', counter: 'Thatcher, Twitch, Flores' },
-          { name: 'Kaid', org: 'GIGR', side: 'defense', roles: ['Hard denial', 'Anchor'], up: 'Électrocution à distance sur plusieurs murs', down: 'Un seul clou, ciblable', syn: 'Bandit, Mira, Smoke', counter: 'Thatcher, Kali, Twitch' },
-          { name: 'Mozzie', org: 'SASR', side: 'defense', roles: ['Anti-drone', 'Info'], up: 'Capture les drones et rend l’info offensive', down: 'Dépend du nombre de drones adverses', syn: 'Valkyrie, Mute, Pulse', counter: 'Twitch, Flores' },
-          { name: 'Wamai', org: 'NIGHTHAVEN', side: 'defense', roles: ['Anti-gadget', 'Anchor'], up: 'Aspire et redirige grenades et projectiles', down: 'Neutralisation passive, placement exigeant', syn: 'Jäger, Maestro, Mira', counter: 'Thatcher, Twitch' },
-          { name: 'Aruni', org: 'SIERRA', side: 'defense', roles: ['Denial', 'Info'], up: 'Portes laser qui coupent les entrées et signalent les passages', down: 'Contournable par les fenêtres et la verticalité', syn: 'Castle, Smoke, Maestro', counter: 'Thatcher, Twitch, Sledge' },
-          { name: 'Azami', org: 'NIGHTHAVEN', side: 'defense', roles: ['Denial', 'Angle'], up: 'Kiba barriers qui créent des demi-murs instantanés', down: 'Ressources limitées, destructibles', syn: 'Mira, Maestro, Smoke', counter: 'Sledge, Buck, Ash' },
-          { name: 'Solis', org: 'AFEAU', side: 'defense', roles: ['Info', 'Roam'], up: 'Détection des gadgets adverses en temps réel', down: 'Aucune protection directe en duel', syn: 'Pulse, Vigil, Valkyrie', counter: 'Thatcher, Twitch' },
-          { name: 'Tubarão', org: 'NIGHTHAVEN', side: 'defense', roles: ['Anti-gadget', 'Denial'], up: 'Gèle les gadgets et coupe momentanément un push', down: 'Zones limitées, recharge lente', syn: 'Mira, Jäger, Maestro', counter: 'Thatcher, Flores, Twitch' },
+        const OPS_LIST = OPS_DB.operators;
+        const OPS_WEAPON = OPS_DB.weapons;
+        const OPS_ROLE = OPS_DB.roles;
+        const SIDE_LABEL = { attack: 'Attaque', defense: 'Défense' };
+
+        const CLS_LABEL = {
+          AR: 'Fusil d’assaut',
+          SMG: 'Mitraillette',
+          LMG: 'Fusil-mitrailleur',
+          DMR: 'Fusil de précision',
+          Shotgun: 'Fusil à pompe',
+          'Machine Pistol': 'Pistolet-mitrailleur',
+          Pistol: 'Pistolet',
+          Revolver: 'Revolver',
+          Shield: 'Bouclier balistique',
+        };
+
+        const SIGHT_LABEL = {
+          'Iron Sight': 'Hausse',
+          '1x': '1x — point rouge / holo',
+          Magnified: 'Magnifié ≈2,5x',
+          Telescopic: 'Télescopique ≈3,5x',
+          '1.5x': 'Magnifié ≈2,5x',
+          '2x': 'Magnifié ≈2,5x',
+          '2.5x': 'Magnifié ≈2,5x',
+          '3x': 'Télescopique ≈3,5x',
+          '3.5x': 'Télescopique ≈3,5x',
+          '4x': 'Télescopique ≈3,5x',
+        };
+
+        const ATT_KEY = { sights: 'Viseur', barrels: 'Bouche', grips: 'Poignée', under: 'Sous le canon' };
+
+        /** Description courte des gadgets secondaires (utilité, pas de bio). */
+        const GADGET_DESC = {
+          'Breach Charge': { fr: 'Breach Charge', desc: 'Perce un mur mou ou une trappe en un clic.' },
+          'Hard Breach Charge': { fr: 'Hard Breach Charge', desc: 'Ouvre un mur renforcé, à poser au contact.' },
+          Claymore: { fr: 'Claymore', desc: 'Mine directionnelle qui couvre tes arrières.' },
+          'Frag Grenade': { fr: 'Frag Grenade', desc: 'Blesse et force un défenseur à quitter son angle.' },
+          'Smoke Grenade': { fr: 'Smoke Grenade', desc: 'Nuage opaque qui coupe une ligne de vue.' },
+          'Stun Grenade': { fr: 'Stun Grenade', desc: 'Aveugle et assourdit temporairement qui la regarde.' },
+          'Impact EMP Grenade': { fr: 'Impact EMP', desc: 'Coupe les gadgets électroniques dans la zone.' },
+          'Impact Grenade': { fr: 'Impact Grenade', desc: 'Ouvre un mur mou ou achève un blessé.' },
+          'Nitro Cell': { fr: 'Nitro Cell', desc: 'C4 télécommandé qui tue ou ouvre depuis l’autre côté.' },
+          'Barbed Wire': { fr: 'Barbed Wire', desc: 'Ralentit et fait du bruit à chaque passage.' },
+          'Bulletproof Camera': { fr: 'Bulletproof Camera', desc: 'Caméra blindée : elle voit sans craindre les balles.' },
+          'Deployable Shield': { fr: 'Deployable Shield', desc: 'Bouclier posable qui coupe une ligne de tir.' },
+          'Observation Blocker': { fr: 'Observation Blocker', desc: 'Écran qui bloque les drones, pas les balles.' },
+          'Proximity Alarm': { fr: 'Proximity Alarm', desc: 'Capteur qui signale un passage dans un couloir.' },
+        };
+
+        let agentRole = 'all';
+        let dossierOp = null;
+        let dossierTab = { primary: 0, secondary: 0 };
+        let dossierMeta = false;
+        let dossierGadget = null;
+
+        function opHash(value) {
+          let hash = 2166136261;
+          for (let i = 0; i < value.length; i += 1) {
+            hash ^= value.charCodeAt(i);
+            hash = Math.imul(hash, 16777619);
+          }
+          return Math.abs(hash);
+        }
+
+        function opAccent(op) {
+          return op.side === 'attack' ? '#e11d2e' : '#5b90c9';
+        }
+
+        /* ---------- Emblème (grille) ---------- */
+        function opEmblem(op) {
+          const hash = opHash(op.name);
+          const accent = opAccent(op);
+          const frames = [
+            'M32 3 59 17v30L32 61 5 47V17z',
+            'M32 4 58 14v24c0 11-12 18-26 22-14-4-26-11-26-22V14z',
+            'M32 3 61 32 32 61 3 32z',
+            'M32 4a28 28 0 1 1 0 56 28 28 0 0 1 0-56z',
+          ];
+          const code = op.name.replace(/[^0-9A-Za-zÀ-ÿ]/g, '').slice(0, 2).toUpperCase();
+          const notch = [
+            'M32 7v5',
+            'M32 52v5',
+            'M7 32h5',
+            'M52 32h5',
+          ];
+          const pick = notch[hash % notch.length];
+          return (
+            '<svg class="op-emblem" viewBox="0 0 64 64" aria-hidden="true" focusable="false">' +
+            '<path class="emblem-frame" d="' + frames[hash % frames.length] + '" fill="#141920" stroke="#4b5462" stroke-width="1.6" />' +
+            '<path d="' + pick + '" stroke="' + accent + '" stroke-width="2" stroke-linecap="square" opacity="0.9" />' +
+            '<text x="32" y="33" text-anchor="middle" dominant-baseline="middle" font-family="Archivo, Arial, sans-serif" ' +
+            'font-size="' + (code.length > 1 ? 19 : 24) + '" font-weight="700" letter-spacing="0.5" fill="' + accent + '">' +
+            code +
+            '</text>' +
+            '</svg>'
+          );
+        }
+
+        /* ---------- Portrait (fiche) ---------- */
+        function operatorPortrait(op) {
+          const hash = opHash(op.name + '·portrait');
+          const accent = opAccent(op);
+          const variant = hash % 3;
+          const uid = 'p' + (hash % 99991);
+          let helmet =
+            '<path d="M436 98C438 56 456 36 480 36s42 20 44 62z" fill="#4e5a69" />' +
+            '<rect x="430" y="92" width="100" height="9" rx="3" fill="#2a323c" />' +
+            '<rect x="446" y="101" width="68" height="18" rx="5" fill="url(#' + uid + 'v)" />';
+          if (variant === 1) {
+            helmet =
+              '<path d="M436 94C438 54 456 34 480 34s42 20 44 60z" fill="#4e5a69" />' +
+              '<rect x="458" y="20" width="44" height="13" rx="2" fill="#2f3843" />' +
+              '<circle cx="460" cy="106" r="12" fill="#0b0e12" stroke="#5b6573" stroke-width="2" />' +
+              '<circle cx="500" cy="106" r="12" fill="#0b0e12" stroke="#5b6573" stroke-width="2" />' +
+              '<path d="M460 106h40" stroke="' + accent + '" stroke-width="2.5" opacity="0.75" />';
+          } else if (variant === 2) {
+            helmet =
+              '<ellipse cx="480" cy="122" rx="44" ry="52" fill="#2f3843" />' +
+              '<path d="M434 98C436 58 454 40 480 40s44 18 46 58z" fill="#4e5a69" />' +
+              '<rect x="446" y="100" width="68" height="20" rx="8" fill="url(#' + uid + 'v)" />';
+          }
+          const bust =
+            '<g>' +
+            '<path d="M298 240c6-46 58-66 122-74h120c64 8 116 28 122 74z" fill="#4e5a69" />' +
+            '<path d="M404 240c4-36 30-52 76-56 46 4 72 20 76 56z" fill="#414d5b" />' +
+            '<path d="M418 240c2-26 18-40 40-46l-8 46z" fill="#4e5a69" opacity="0.65" />' +
+            '<path d="M542 240c-2-26-18-40-40-46l8 46z" fill="#2a323d" opacity="0.8" />' +
+            '<rect x="446" y="146" width="68" height="34" rx="6" fill="#2f3843" />' +
+            '<ellipse cx="480" cy="112" rx="42" ry="50" fill="#48535f" />' +
+            '<ellipse cx="480" cy="134" rx="31" ry="29" fill="#3d4855" />' +
+            helmet +
+            '<rect x="462" y="126" width="36" height="17" rx="5" fill="#2a323d" />' +
+            (op.side === 'defense'
+              ? '<circle cx="524" cy="124" r="9" fill="#2f3843" stroke="#4a5462" stroke-width="2" />' +
+                '<path d="M524 133v10" stroke="#4a5462" stroke-width="2" />'
+              : '<path d="M446 92C448 52 462 34 480 34" stroke="#5b6573" stroke-width="2" fill="none" opacity="0.55" />') +
+            '<path d="M362 226h-52M362 238h-30M598 226h52M598 238h30" stroke="#39414d" stroke-width="2" opacity="0.8" />' +
+            '<rect x="566" y="196" width="34" height="11" rx="1" fill="' + accent + '" opacity="0.85" />' +
+            '<path d="M480 186v54" stroke="#2a323d" stroke-width="3" opacity="0.6" />' +
+            '</g>';
+          const hatch =
+            '<path d="M0 24H960M0 48H960M0 72H960M0 96H960M0 120H960M0 144H960M0 168H960M0 192H960M0 216H960" />' +
+            '<path d="M760 0V240M820 0V240M880 0V240M940 0V240M40 0V240M100 0V240M160 0V240" />';
+          return (
+            '<svg class="op-portrait" viewBox="0 0 960 240" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">' +
+            '<defs>' +
+            '<linearGradient id="' + uid + 'bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a212a" /><stop offset="1" stop-color="#080a0d" /></linearGradient>' +
+            '<linearGradient id="' + uid + 'v" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + accent + '" stop-opacity="0.95" /><stop offset="1" stop-color="' + accent + '" stop-opacity="0.35" /></linearGradient>' +
+            '<radialGradient id="' + uid + 'g" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="' + accent + '" stop-opacity="0.26" /><stop offset="1" stop-color="' + accent + '" stop-opacity="0" /></radialGradient>' +
+            '</defs>' +
+            '<rect width="960" height="240" fill="url(#' + uid + 'bg)" />' +
+            '<ellipse cx="480" cy="120" rx="230" ry="160" fill="url(#' + uid + 'g)" />' +
+            '<g stroke="#39414d" stroke-width="1" opacity="0.45">' + hatch + '</g>' +
+            '<path d="M0 240L190 50M960 240L770 50" stroke="#2a313b" stroke-width="1" opacity="0.7" />' +
+            bust +
+            '</svg>'
+          );
+        }
+
+        /* ---------- Schémas d'armes (profil) ---------- */
+        const WEAPON_ART = {
+          AR:
+            '<rect x="4" y="25" width="30" height="14" rx="2" fill="#2b323c" />' +
+            '<rect x="12" y="20" width="18" height="5" rx="1" fill="#242a33" />' +
+            '<rect x="34" y="22" width="72" height="18" rx="2" fill="#3b434f" />' +
+            '<rect x="56" y="10" width="32" height="10" rx="2" fill="#242a33" />' +
+            '<rect x="68" y="20" width="10" height="3" fill="#242a33" />' +
+            '<rect x="106" y="24" width="50" height="12" rx="2" fill="#333b46" />' +
+            '<rect x="156" y="28" width="36" height="5" fill="#4a5462" />' +
+            '<rect x="191" y="25" width="9" height="10" rx="1" fill="#2b323c" />' +
+            '<path d="M62 40h22l-5 27H58z" fill="#2b323c" />' +
+            '<path d="M40 40h13l5 19H45z" fill="#242a33" />' +
+            '<rect x="40" y="19" width="64" height="1.6" fill="#e11d2e" opacity="0.45" />',
+          SMG:
+            '<path d="M8 29h22v5H8z" fill="#2b323c" />' +
+            '<path d="M8 29v13h4V29z" fill="#2b323c" />' +
+            '<rect x="30" y="22" width="62" height="18" rx="2" fill="#3b434f" />' +
+            '<rect x="46" y="11" width="28" height="10" rx="2" fill="#242a33" />' +
+            '<rect x="92" y="25" width="34" height="11" rx="2" fill="#333b46" />' +
+            '<rect x="126" y="28" width="24" height="5" fill="#4a5462" />' +
+            '<rect x="56" y="40" width="17" height="32" rx="2" transform="rotate(-4 56 40)" fill="#2b323c" />' +
+            '<path d="M36 40h12l4 18H40z" fill="#242a33" />' +
+            '<rect x="36" y="19" width="52" height="1.6" fill="#e11d2e" opacity="0.45" />',
+          LMG:
+            '<rect x="4" y="24" width="28" height="15" rx="2" fill="#2b323c" />' +
+            '<rect x="32" y="20" width="78" height="20" rx="2" fill="#3b434f" />' +
+            '<rect x="58" y="11" width="36" height="5" rx="1" fill="#242a33" />' +
+            '<rect x="52" y="40" width="36" height="28" rx="3" fill="#2b323c" />' +
+            '<rect x="110" y="27" width="66" height="6" fill="#4a5462" />' +
+            '<rect x="176" y="24" width="9" height="12" rx="1" fill="#2b323c" />' +
+            '<path d="M150 33l-9 22M150 33l12 22" stroke="#4a5462" stroke-width="3" fill="none" />' +
+            '<path d="M38 40h11l4 18H42z" fill="#242a33" />' +
+            '<rect x="34" y="17" width="66" height="1.6" fill="#e11d2e" opacity="0.45" />',
+          DMR:
+            '<rect x="4" y="22" width="32" height="16" rx="2" fill="#2b323c" />' +
+            '<rect x="36" y="24" width="66" height="15" rx="2" fill="#3b434f" />' +
+            '<rect x="58" y="8" width="48" height="11" rx="3" fill="#242a33" />' +
+            '<rect x="64" y="19" width="6" height="5" fill="#242a33" />' +
+            '<rect x="94" y="19" width="6" height="5" fill="#242a33" />' +
+            '<rect x="102" y="26" width="46" height="10" rx="2" fill="#333b46" />' +
+            '<rect x="148" y="28" width="46" height="5" fill="#4a5462" />' +
+            '<path d="M70 39h17l-3 21H68z" fill="#2b323c" />' +
+            '<path d="M44 39h11l4 17H48z" fill="#242a33" />' +
+            '<rect x="40" y="20" width="60" height="1.6" fill="#e11d2e" opacity="0.45" />',
+          Shotgun:
+            '<rect x="4" y="24" width="30" height="15" rx="2" fill="#3a2f27" />' +
+            '<rect x="34" y="22" width="52" height="17" rx="2" fill="#3b434f" />' +
+            '<rect x="86" y="23" width="78" height="7" rx="1" fill="#4a5462" />' +
+            '<rect x="86" y="33" width="62" height="6" rx="1" fill="#2b323c" />' +
+            '<rect x="102" y="30" width="28" height="13" rx="2" fill="#26211d" />' +
+            '<path d="M42 39h12l4 17H46z" fill="#3a2f27" />' +
+            '<rect x="36" y="19" width="46" height="1.6" fill="#e11d2e" opacity="0.45" />',
+          Pistol:
+            '<rect x="46" y="21" width="86" height="15" rx="2" fill="#3b434f" />' +
+            '<rect x="132" y="24" width="10" height="8" rx="1" fill="#4a5462" />' +
+            '<rect x="46" y="36" width="54" height="7" rx="1" fill="#2b323c" />' +
+            '<path d="M56 42h30l-6 26H58z" fill="#242a33" />' +
+            '<path d="M88 43h14v9H88z" fill="none" stroke="#4a5462" stroke-width="2.5" />' +
+            '<rect x="50" y="18" width="52" height="1.6" fill="#e11d2e" opacity="0.45" />',
+          Revolver:
+            '<rect x="58" y="23" width="72" height="9" rx="2" fill="#3b434f" />' +
+            '<rect x="128" y="24" width="8" height="7" fill="#4a5462" />' +
+            '<circle cx="52" cy="30" r="13" fill="#2b323c" stroke="#4a5462" stroke-width="1.5" />' +
+            '<path d="M32 24h22v13H32z" fill="#3b434f" />' +
+            '<path d="M32 37h17l-5 28H26z" fill="#242a33" />' +
+            '<rect x="58" y="20" width="44" height="1.6" fill="#e11d2e" opacity="0.45" />',
+          'Machine Pistol':
+            '<rect x="58" y="20" width="68" height="14" rx="2" fill="#3b434f" />' +
+            '<rect x="122" y="23" width="8" height="7" fill="#4a5462" />' +
+            '<path d="M66 34h28l-5 22H70z" fill="#242a33" />' +
+            '<rect x="74" y="56" width="14" height="16" rx="1.5" fill="#2b323c" />' +
+            '<rect x="62" y="17" width="44" height="1.6" fill="#e11d2e" opacity="0.45" />',
+          Shield:
+            '<path d="M56 12h98v32c0 13-20 21-49 26-29-5-49-13-49-26z" fill="#333b46" stroke="#4a5462" stroke-width="2" />' +
+            '<rect x="72" y="22" width="66" height="20" rx="3" fill="#0d1014" stroke="#4a5462" stroke-width="2" />' +
+            '<path d="M105 22v20M56 44h98" stroke="#4a5462" stroke-width="2" opacity="0.6" />' +
+            '<rect x="56" y="10" width="98" height="2.4" fill="#e11d2e" opacity="0.5" />',
+        };
+
+        function weaponFigure(name, weapon) {
+          const cls = weapon ? weapon.cls : 'AR';
+          return (
+            '<svg viewBox="0 0 210 78" role="img" aria-label="Schéma de l’arme">' +
+            '<g stroke="#535d6b" stroke-width="1" stroke-linejoin="round">' + (WEAPON_ART[cls] || WEAPON_ART.AR) + '</g>' +
+            '</svg>' +
+            '<figcaption>' + escapeHtml(name) + ' · ' + escapeHtml(CLS_LABEL[cls] || cls) + '</figcaption>'
+          );
+        }
+
+        const ATT_GROUPS = [
+          ['sights', 'Viseurs', (value) => SIGHT_LABEL[value] || value],
+          ['barrels', 'Bouche / canons', (value) => value],
+          ['grips', 'Poignées', (value) => value],
+          ['under', 'Sous le canon / laser', (value) => value],
         ];
+
+        function attachmentGroups(weapon) {
+          const safe = weapon || { sights: [], barrels: [], grips: [], under: [] };
+          return ATT_GROUPS.map(([key, label, format]) => {
+            const list = safe[key] || [];
+            const items = list.length
+              ? list.map((value) => '<li>' + escapeHtml(format(value)) + '</li>').join('')
+              : '<li class="none">Aucun accessoire compatible</li>';
+            return (
+              '<div class="att-group"><h5>' + label + (list.length ? ' · ' + list.length : '') + '</h5>' +
+              '<ul>' + items + '</ul></div>'
+            );
+          }).join('');
+        }
+
+        function weaponSection(op, slot, title) {
+          const names = slot === 'primary' ? op.primaries : op.secondaries;
+          if (!names.length) {
+            return (
+              '<section class="dossier-section"><h4>' + title + '</h4>' +
+              '<p class="muted">Aucune arme secondaire : cet agent n’en dispose pas.</p></section>'
+            );
+          }
+          const index = Math.min(dossierTab[slot], names.length - 1);
+          const name = names[index];
+          const weapon = OPS_WEAPON[name];
+          const tabs = names
+            .map(
+              (item, position) =>
+                '<button class="wpn-tab" type="button" data-wslot="' + slot + '" data-wi="' + position + '" aria-pressed="' +
+                (position === index) + '">' + escapeHtml(item) + '</button>',
+            )
+            .join('');
+          return (
+            '<section class="dossier-section"><h4>' + title + '</h4>' +
+            '<div class="wpn-tabs">' + tabs + '</div>' +
+            '<figure class="wpn-fig" id="wpnFigure-' + slot + '" style="margin:0">' + weaponFigure(name, weapon) + '</figure>' +
+            '<div class="att-grid" id="wpnAttach-' + slot + '">' + attachmentGroups(weapon) + '</div>' +
+            '</section>'
+          );
+        }
+
+        function gadgetSection(op) {
+          const list = op.gadgets || [];
+          if (!list.length) return '';
+          return (
+            '<section class="dossier-section"><h4>Gadgets secondaires</h4><div class="gadget-grid">' +
+            list
+              .map((name) => {
+                const info = GADGET_DESC[name] || { fr: name, desc: '' };
+                return (
+                  '<button class="gadget-btn" type="button" data-gadget="' + escapeHtml(name) + '" aria-pressed="' +
+                  (dossierGadget === name) + '"><strong>' + escapeHtml(info.fr || name) + '</strong>' +
+                  (info.desc ? '<span>' + escapeHtml(info.desc) + '</span>' : '') + '</button>'
+                );
+              })
+              .join('') +
+            '</div></section>'
+          );
+        }
+
+        function primaryGadgetSection(op) {
+          const gadget = op.gadget || {};
+          return (
+            '<section class="dossier-section"><h4>Gadget principal</h4>' +
+            '<div class="primary-gadget"><strong>' + escapeHtml(gadget.name || '—') + '</strong>' +
+            '<p>' + escapeHtml(gadget.desc || 'Description indisponible.') + '</p></div></section>'
+          );
+        }
+
+        function metaSection(op) {
+          const meta = op.meta;
+          if (!meta) return '';
+          const attach = (obj) =>
+            Object.entries(obj || {})
+              .filter(([, value]) => value)
+              .map(([key, value]) => (ATT_KEY[key] || key) + ' : ' + escapeHtml(key === 'sights' ? SIGHT_LABEL[value] || String(value) : String(value)))
+              .join(' · ');
+          const row = (label, name, detail) =>
+            '<div class="meta-row"><dt>' + label + '</dt><dd>' + escapeHtml(name || '—') +
+            (detail ? '<em>' + detail + '</em>' : '') + '</dd></div>';
+          const season = (OPS_DB.season && OPS_DB.season.name) || 'saison en cours';
+          return (
+            '<section class="dossier-section"><h4>Meilleur loadout · méta ' + escapeHtml(season) + '</h4>' +
+            '<div class="meta-panel" id="opMetaPanel"' + (dossierMeta ? '' : ' hidden') + '>' +
+            '<dl style="margin:0;display:grid;gap:10px">' +
+            row('Arme principale', meta.primary, attach(meta.primaryAttach)) +
+            row('Arme secondaire', meta.secondary, attach(meta.secondaryAttach)) +
+            row('Gadget secondaire', meta.gadget, '') +
+            '</dl>' +
+            (meta.tips ? '<p class="meta-tips">' + escapeHtml(meta.tips) + '</p>' : '') +
+            '</div></section>'
+          );
+        }
+
+        function roleTag(roleName) {
+          const role = OPS_ROLE.find((item) => item.en === roleName);
+          return '<span class="tag" title="' + escapeHtml(role ? role.desc : '') + '">' +
+            escapeHtml(role ? role.fr : roleName) + '</span>';
+        }
+
+        function renderDossier() {
+          const op = dossierOp;
+          if (!op) return;
+          const metaButton = $('opMetaBtn');
+          metaButton.setAttribute('aria-pressed', String(dossierMeta));
+          metaButton.disabled = !op.meta;
+          $('opModalTitle').textContent = 'Fiche opérateur';
+          $('opModalBody').innerHTML =
+            '<div class="dossier">' +
+            '<header class="dossier-head">' + operatorPortrait(op) +
+            '<span class="dossier-side badge' + (op.side === 'attack' ? ' badge-red' : '') + '">' + SIDE_LABEL[op.side] + '</span>' +
+            '<div class="dossier-id"><h3>' + escapeHtml(op.name) + '</h3>' +
+            '<div class="dossier-roles">' + (op.roles || []).map(roleTag).join('') + '</div></div>' +
+            '</header>' +
+            '<hr class="hairline" />' +
+            weaponSection(op, 'primary', 'Armes principales') +
+            '<hr class="hairline soft" />' +
+            weaponSection(op, 'secondary', 'Armes secondaires') +
+            gadgetSection(op) +
+            primaryGadgetSection(op) +
+            metaSection(op) +
+            '</div>';
+        }
+
+        function openDossier(name) {
+          const op = OPS_LIST.find((item) => item.name === name);
+          if (!op) return;
+          dossierOp = op;
+          dossierTab = { primary: 0, secondary: 0 };
+          dossierMeta = false;
+          dossierGadget = null;
+          renderDossier();
+          $('opModal').hidden = false;
+          document.body.classList.add('modal-open');
+          closeDrawer();
+          $('opModalBody').scrollTop = 0;
+          $('opModalClose').focus();
+        }
+
+        function closeDossier() {
+          $('opModal').hidden = true;
+          dossierOp = null;
+          if ($('aiModal').hidden && $('changelogModal').hidden) document.body.classList.remove('modal-open');
+        }
+
+        function toggleDossierMeta() {
+          dossierMeta = !dossierMeta;
+          $('opMetaBtn').setAttribute('aria-pressed', String(dossierMeta));
+          const panel = $('opMetaPanel');
+          if (panel) panel.hidden = !dossierMeta;
+          if (dossierMeta && panel) panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+
+        function selectWeapon(slot, index) {
+          if (!dossierOp) return;
+          const names = slot === 'primary' ? dossierOp.primaries : dossierOp.secondaries;
+          if (!names[index]) return;
+          dossierTab[slot] = index;
+          document.querySelectorAll('[data-wslot="' + slot + '"]').forEach((button) => {
+            button.setAttribute('aria-pressed', String(Number(button.dataset.wi) === index));
+          });
+          const figure = $('wpnFigure-' + slot);
+          const attach = $('wpnAttach-' + slot);
+          const weapon = OPS_WEAPON[names[index]];
+          if (figure) figure.innerHTML = weaponFigure(names[index], weapon);
+          if (attach) attach.innerHTML = attachmentGroups(weapon);
+        }
+
+        function opTile(op) {
+          return (
+            '<button class="op-tile ' + op.side + '" type="button" data-op="' + escapeHtml(op.name) + '" ' +
+            'title="' + escapeHtml(op.name + ' — ' + (op.roles || []).map((role) => {
+              const found = OPS_ROLE.find((item) => item.en === role);
+              return found ? found.fr : role;
+            }).join(', ')) + '">' +
+            opEmblem(op) +
+            '<span class="op-name">' + escapeHtml(op.name) + '</span>' +
+            '</button>'
+          );
+        }
+
+        function renderRoleChips() {
+          const box = $('agentRoles');
+          if (!box) return;
+          const scope = agentFilter === 'all' ? OPS_LIST : OPS_LIST.filter((op) => op.side === agentFilter);
+          const roles = OPS_ROLE.filter((role) => agentFilter === 'all' || role.side === agentFilter || role.side === 'both');
+          const available = roles.map((role) => ({
+            role,
+            count: scope.filter((op) => (op.roles || []).includes(role.en)).length,
+          }));
+          if (agentRole !== 'all' && !available.some((entry) => entry.role.en === agentRole && entry.count)) agentRole = 'all';
+          box.innerHTML =
+            '<button class="role-chip' + (agentRole === 'all' ? ' is-active' : '') + '" type="button" data-role="all">' +
+            'Tous les rôles <span>' + scope.length + '</span></button>' +
+            available
+              .map(
+                (entry) =>
+                  '<button class="role-chip' + (agentRole === entry.role.en ? ' is-active' : '') + '" type="button" ' +
+                  'data-role="' + escapeHtml(entry.role.en) + '" title="' + escapeHtml(entry.role.desc) + '">' +
+                  escapeHtml(entry.role.short) + ' <span>' + entry.count + '</span></button>',
+              )
+              .join('');
+        }
+
+        function renderAgents() {
+          const seasonBadge = $('opsSeason');
+          if (seasonBadge && OPS_DB.season) seasonBadge.textContent = OPS_DB.season.code + ' · ' + OPS_DB.season.name;
+          const countBadge = $('opsCount');
+          if (countBadge) countBadge.textContent = OPS_LIST.length + ' agents · ' + Object.keys(OPS_WEAPON).length + ' armes';
+          if (agentRole !== 'all') {
+            const role = OPS_ROLE.find((item) => item.en === agentRole);
+            const stillValid = role && (agentFilter === 'all' || role.side === agentFilter || role.side === 'both');
+            if (!stillValid) agentRole = 'all';
+          }
+          const query = agentQuery.trim().toLowerCase();
+          const list = OPS_LIST.filter((op) => {
+            if (agentFilter !== 'all' && op.side !== agentFilter) return false;
+            if (agentRole !== 'all' && !(op.roles || []).includes(agentRole)) return false;
+            if (!query) return true;
+            const haystack = [op.name, (op.roles || []).join(' '), op.gadget ? op.gadget.name : '', (op.gadgets || []).join(' ')]
+              .join(' ')
+              .toLowerCase();
+            return haystack.includes(query);
+          });
+
+          const grid = $('agentGrid');
+          const sides = agentFilter === 'all' ? ['attack', 'defense'] : [agentFilter];
+          const blocks = sides
+            .map((side) => {
+              const items = list.filter((op) => op.side === side);
+              if (!items.length) return '';
+              return (
+                '<div class="ops-block">' +
+                '<div class="ops-block-head"><h3>' + SIDE_LABEL[side] + '</h3>' +
+                '<span class="badge">' + items.length + ' agent' + (items.length > 1 ? 's' : '') + '</span></div>' +
+                '<div class="agent-grid">' + items.map(opTile).join('') + '</div></div>'
+              );
+            })
+            .join('');
+          grid.innerHTML = blocks || '<p class="muted">Aucun agent ne correspond à ce filtre.</p>';
+          renderRoleChips();
+        }
 
         const MAPS = [
           {
@@ -1979,7 +2836,7 @@
          * dès qu'une génération IA vérifiée existe, c'est elle qui est affichée.
          */
         const dataset = {
-          operators: AGENTS.slice(),
+          operators: OPS_DB.operators.slice(),
           maps: MAPS.slice(),
           meta: null,
           updates: [],
@@ -2086,46 +2943,6 @@
               .join('') +
             '</div>'
           );
-        }
-
-        function agentCard(agent) {
-          const sideLabel = agent.side === 'attack' ? 'Attaque' : 'Défense';
-          return (
-            '<article class="agent ' + agent.side + '">' +
-            '<div class="agent-top"><h3>' + escapeHtml(agent.name) + '</h3><span class="agent-org">' + escapeHtml(agent.org) + '</span></div>' +
-            '<div class="tags">' +
-            '<span class="tag ' + (agent.side === 'attack' ? 'red' : '') + '">' + sideLabel + '</span>' +
-            agent.roles.map((role) => '<span class="tag">' + escapeHtml(role) + '</span>').join('') +
-            (agent.status ? statusChip(agent.status) : '') +
-            '</div>' +
-            '<dl>' +
-            '<div><dt>Forces</dt><dd>' + escapeHtml(agent.up) + '</dd></div>' +
-            '<div><dt>Faiblesses</dt><dd>' + escapeHtml(agent.down) + '</dd></div>' +
-            '<div><dt>Synergies</dt><dd>' + escapeHtml(agent.syn) + '</dd></div>' +
-            '<div><dt>Counters</dt><dd>' + escapeHtml(agent.counter) + '</dd></div>' +
-            '</dl>' +
-            (agent.verificationNote ? '<p class="muted">' + escapeHtml(agent.verificationNote) + '</p>' : '') +
-            sourcesInline(agent.sources) +
-            '</article>'
-          );
-        }
-
-        function renderAgents() {
-          const query = agentQuery.trim().toLowerCase();
-          const list = dataset.operators.filter((agent) => {
-            if (agentFilter !== 'all' && agent.side !== agentFilter) return false;
-            if (!query) return true;
-            const haystack = [agent.name, agent.org, agent.up, agent.down, agent.syn, agent.counter]
-              .concat(agent.roles)
-              .join(' ')
-              .toLowerCase();
-            return haystack.includes(query);
-          });
-
-          const grid = $('agentGrid');
-          grid.innerHTML = list.length
-            ? list.map(agentCard).join('')
-            : '<p class="muted">Aucun agent ne correspond à cette recherche.</p>';
         }
 
         function mapCard(map) {
@@ -2611,6 +3428,29 @@
         /* ---------- Journal (changelog) ---------- */
 
         const CHANGELOG = [
+          {
+            version: '1.1.1',
+            date: '2026-12-06',
+            groups: {
+              fix: [
+                'Les optiques « 1.5x / 2x / 3x » issues d’une ancienne numérotation sont ramenées aux viseurs réels : hausse, 1x, magnifié, télescopique.',
+              ],
+              add: [
+                'Refonte complète des opérateurs : grille d’icônes des 39 attaquants et des 39 défenseurs, dans l’ordre officiel de sortie.',
+                'Filtre par rôle officiel Ubisoft : brèche, première ligne, contrôle de la carte, anti-intrusion, contrôle des foules, piégeur, renseignements, assistance, anti-gadget.',
+                'Fiche opérateur : portrait, puis armes principales et secondaires avec schéma de l’arme et liste complète des accessoires compatibles (viseurs, bouche, poignées, laser).',
+                'Bouton Méta sur chaque fiche : meilleures armes et accessoires, meilleur gadget secondaire et conseils sur le gadget principal.',
+                'Description courte de chaque gadget secondaire et du gadget principal.',
+              ],
+              change: [
+                'La catégorie Opérateurs s’appuie sur une base vérifiée Y11S4 (78 agents, 118 armes, 9 rôles) au lieu de fiches générées.',
+                'Les cartes « forces / faiblesses » sont remplacées par la fiche détaillée.',
+              ],
+              remove: [
+                'Suppression du bouton de génération IA des fiches opérateurs, la base vérifiée le remplace.',
+              ],
+            },
+          },
           {
             version: '1.1.0',
             date: '2026-12-06',
@@ -3545,6 +4385,7 @@
             if (event.key !== 'Escape') return;
             if (!$('changelogModal').hidden) closeChangelog();
             else if (!$('aiModal').hidden) closeAiModal();
+            else if (!$('opModal').hidden) closeDossier();
             else closeDrawer();
           });
 
@@ -3558,9 +4399,40 @@
             renderAgents();
           });
 
+          $('agentRoles').addEventListener('click', (event) => {
+            const chip = event.target.closest('[data-role]');
+            if (!chip) return;
+            agentRole = chip.dataset.role;
+            renderAgents();
+          });
+
           $('agentSearch').addEventListener('input', (event) => {
             agentQuery = event.target.value;
             renderAgents();
+          });
+
+          $('agentGrid').addEventListener('click', (event) => {
+            const tile = event.target.closest('[data-op]');
+            if (tile) openDossier(tile.dataset.op);
+          });
+
+          $('opModalClose').addEventListener('click', closeDossier);
+          $('opMetaBtn').addEventListener('click', toggleDossierMeta);
+          $('opModal').addEventListener('click', (event) => {
+            if (event.target === $('opModal')) closeDossier();
+          });
+          $('opModalBody').addEventListener('click', (event) => {
+            const tab = event.target.closest('[data-wslot]');
+            if (tab) {
+              selectWeapon(tab.dataset.wslot, Number(tab.dataset.wi));
+              return;
+            }
+            const gadget = event.target.closest('[data-gadget]');
+            if (!gadget) return;
+            dossierGadget = dossierGadget === gadget.dataset.gadget ? null : gadget.dataset.gadget;
+            document.querySelectorAll('#opModalBody [data-gadget]').forEach((button) => {
+              button.setAttribute('aria-pressed', String(button.dataset.gadget === dossierGadget));
+            });
           });
 
           // --- Config IA ---
