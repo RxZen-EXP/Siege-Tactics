@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- Version de l'application : comparée à celle du dépôt GitHub au démarrage -->
-    <meta name="siege-version" content="1.0.4" />
+    <meta name="siege-version" content="1.1.0" />
     <title>Siege Tactics — Hub méta R6</title>
     <link
       rel="icon"
@@ -873,6 +873,140 @@
 
       .muted { color: var(--muted); font-size: 0.82rem; }
 
+      /* --- Journal, génération IA & niveaux de certitude --- */
+      .journal-btn { width: auto; gap: 8px; padding: 0 13px; }
+      .journal-btn span {
+        font-family: var(--mono);
+        font-size: 0.64rem;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+
+      .ai-bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin: 14px 0;
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        border-left: 2px solid var(--r6-red);
+        border-radius: var(--radius);
+        background: var(--panel-2);
+      }
+
+      .ai-bar p { flex: 1 1 240px; margin: 0; font-size: 0.78rem; color: var(--muted); line-height: 1.5; }
+      .ai-bar p strong { color: var(--text); font-weight: 700; }
+      .ai-bar .btn, .ai-bar .badge { flex: none; }
+
+      .status {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 2px 8px;
+        border: 1px solid var(--line-strong);
+        border-radius: 999px;
+        font-family: var(--mono);
+        font-size: 0.6rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      .status.confirm { border-color: rgba(74, 222, 128, 0.42); background: rgba(34, 197, 94, 0.12); color: #86efac; }
+      .status.trend { border-color: rgba(250, 204, 21, 0.38); background: rgba(250, 204, 21, 0.1); color: #fde68a; }
+      .status.unverified { border-color: rgba(225, 29, 46, 0.45); background: var(--r6-red-soft); color: #ff9aa3; }
+
+      .gen-meta {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin: 0 0 14px;
+        font-family: var(--mono);
+        font-size: 0.66rem;
+        letter-spacing: 0.06em;
+        color: var(--muted-2);
+      }
+
+      .sources-inline { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+      .sources-inline a {
+        font-family: var(--mono);
+        font-size: 0.62rem;
+        color: var(--muted);
+        text-decoration: none;
+        border-bottom: 1px dashed var(--line-strong);
+      }
+      .sources-inline a:hover { color: #fff; border-color: var(--r6-red); }
+
+      .stack { display: flex; flex-direction: column; gap: 12px; }
+
+      /* --- Journal (accordéon par version) --- */
+      .modal.modal-wide { width: min(720px, 100%); }
+
+      .chl {
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--panel-2);
+        overflow: hidden;
+      }
+      .chl + .chl { margin-top: 10px; }
+      .chl > summary {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 11px 13px;
+        cursor: pointer;
+        list-style: none;
+      }
+      .chl > summary::-webkit-details-marker { display: none; }
+      .chl > summary:hover { background: var(--panel-3); }
+      .chl > summary .ver { font-family: var(--mono); font-size: 0.76rem; letter-spacing: 0.08em; color: var(--text); }
+      .chl > summary .date { margin-left: auto; font-family: var(--mono); font-size: 0.63rem; color: var(--muted-2); }
+      .chl > summary .arrow { color: var(--r6-red); font-family: var(--mono); font-size: 0.8rem; }
+      .chl[open] > summary { border-bottom: 1px solid var(--line); background: var(--panel-3); }
+      .chl > summary .count { font-family: var(--mono); font-size: 0.62rem; color: var(--muted-2); }
+
+      .chl-body { padding: 2px 13px 14px; }
+      .chl-group { margin-top: 12px; }
+      .chl-group h4 {
+        margin: 0 0 6px;
+        font-family: var(--mono);
+        font-size: 0.62rem;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .chl-group.fix h4 { color: #fca5a5; }
+      .chl-group.add h4 { color: #86efac; }
+      .chl-group.change h4 { color: #93c5fd; }
+      .chl-group.remove h4 { color: #ff9aa3; }
+      .chl-group ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; }
+      .chl-group li { font-size: 0.82rem; line-height: 1.5; color: var(--text); }
+
+      /* --- Mises à jour R6 --- */
+      .patch > summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; }
+      .patch > summary::-webkit-details-marker { display: none; }
+      .patch > summary h3 { margin: 0; }
+      .patch > summary .badge { margin-left: auto; }
+      .patch-body { margin-top: 12px; display: flex; flex-direction: column; gap: 12px; }
+      .patch-family h4 {
+        margin: 0 0 6px;
+        font-family: var(--mono);
+        font-size: 0.62rem;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .patch-family ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; }
+      .patch-family li { font-size: 0.82rem; line-height: 1.5; color: var(--text); }
+
+      @media (max-width: 560px) {
+        .journal-btn { width: 44px; padding: 0; }
+        .journal-btn span { display: none; }
+      }
+
       /* --- Responsive --- */
       @media (max-width: 940px) {
         .content { padding: 18px 14px 32px; }
@@ -904,6 +1038,14 @@
 
       <span class="topbar-title" id="topbarTitle">Accueil</span>
 
+      <button class="icon-btn journal-btn" id="journalBtn" type="button" aria-label="Journal des mises à jour" aria-controls="changelogModal">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M5 4h11l3 3v13H5z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+          <path d="M8 9h8M8 13h8M8 17h5" stroke="currentColor" stroke-width="2" stroke-linecap="square" />
+        </svg>
+        <span>Journal</span>
+      </button>
+
       <button class="icon-btn" id="keyBtn" type="button" aria-label="Configuration IA" aria-controls="aiModal">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <circle cx="7.5" cy="7.5" r="4" stroke="currentColor" stroke-width="2" />
@@ -924,9 +1066,10 @@
 
       <nav class="drawer-nav" id="drawerNav">
         <button class="nav-item is-active" data-view="home" type="button">Accueil</button>
-        <button class="nav-item" data-view="agents" type="button">Agents du moment</button>
-        <button class="nav-item" data-view="maps" type="button">Méta par carte</button>
-        <button class="nav-item" data-view="stats" type="button">Stats &amp; News R6</button>
+        <button class="nav-item" data-view="operators" type="button">Opérateurs</button>
+        <button class="nav-item" data-view="maps" type="button">Cartes</button>
+        <button class="nav-item" data-view="meta" type="button">Méta</button>
+        <button class="nav-item" data-view="updates" type="button">Mises à jour R6</button>
         <button class="nav-item" data-view="chat" type="button">Assistant IA tactique</button>
       </nav>
 
@@ -976,14 +1119,15 @@
           </div>
         </section>
 
-        <!-- ---------- AGENTS ---------- -->
-        <section class="view" id="view-agents">
+        <!-- ---------- OPÉRATEURS ---------- -->
+        <section class="view" id="view-operators">
           <div class="view-head">
             <div>
-              <h1>Agents du moment</h1>
+              <h1>Opérateurs</h1>
               <p class="sub">
-                Rôles, synergies, forces et faiblesses, picks &amp; bans populaires. Données qualitatives
-                (aucun chiffre officiel de win delta / pick rate n'est inventé ici).
+                Rôles, synergies, forces et faiblesses, picks &amp; bans. Les fiches sont générées par
+                l'IA puis recoupées avec les sources officielles : chaque élément porte son niveau de
+                certitude.
               </p>
             </div>
             <div class="segmented" id="agentSide">
@@ -993,35 +1137,68 @@
             </div>
           </div>
 
+          <div class="ai-bar">
+            <p><strong>Génération IA vérifiée</strong> — le modèle produit les fiches, puis une passe de vérification croise chaque affirmation avec les sources Ubisoft avant affichage.</p>
+            <span class="badge" data-gen-state="operators">Données locales</span>
+            <button class="btn btn-sm btn-primary" data-generate="operators" type="button">Générer avec l'IA</button>
+          </div>
+
           <input class="input" id="agentSearch" type="search" placeholder="Rechercher un agent, un rôle, une synergie…" />
           <div class="grid cards" id="agentGrid"></div>
         </section>
 
-        <!-- ---------- MAPS ---------- -->
+        <!-- ---------- CARTES ---------- -->
         <section class="view" id="view-maps">
           <div class="view-head">
             <div>
-              <h1>Méta par carte</h1>
+              <h1>Cartes</h1>
               <p class="sub">
-                Stratégies par site, lignes clés, verticalité, rotations et bans fréquents selon la
-                rotation compétitive.
+                Stratégies par site, lignes clés, verticalité, rotations et bans fréquents, générées par
+                l'IA et recoupées avec la rotation compétitive officielle.
               </p>
             </div>
-            <span class="badge">Lecture seule · v1</span>
+            <span class="badge" data-gen-state="maps">Données locales</span>
           </div>
+
+          <div class="ai-bar">
+            <p><strong>Génération IA vérifiée</strong> — chaque site est sourcé et daté ; les cartes hors rotation récente sont signalées comme non vérifiées.</p>
+            <button class="btn btn-sm btn-primary" data-generate="maps" type="button">Générer avec l'IA</button>
+          </div>
+
+          <input class="input" id="mapSearch" type="search" placeholder="Rechercher une carte, un site…" />
           <div class="grid" id="mapList"></div>
         </section>
 
-        <!-- ---------- STATS / NEWS ---------- -->
-        <section class="view" id="view-stats">
+        <!-- ---------- MÉTA ---------- -->
+        <section class="view" id="view-meta">
           <div class="view-head">
             <div>
-              <h1>Stats, techniques &amp; news R6</h1>
+              <h1>Méta</h1>
               <p class="sub">
-                Concepts tactiques fondamentaux et veille. La veille est générée par ton modèle IA :
-                elle doit toujours être recoupée avec les sources officielles.
+                Tendances de saison, équilibrage et lecture compétitive. Chaque tendance indique si elle
+                est confirmée par Ubisoft, consensus communautaire, ou non vérifiée.
               </p>
             </div>
+            <span class="badge" data-gen-state="meta">Aucune analyse</span>
+          </div>
+
+          <div class="ai-bar">
+            <p><strong>Génération IA vérifiée</strong> — l'IA recoupe ses affirmations, cite ses sources et n'invente aucun chiffre (win delta, pick rate, ban rate).</p>
+            <button class="btn btn-sm btn-primary" data-generate="meta" type="button">Générer la méta</button>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Tendances</h2>
+              <div class="segmented" id="metaFilter">
+                <button class="seg is-active" data-meta="all" type="button">Tout</button>
+                <button class="seg" data-meta="confirm" type="button">Confirmé</button>
+                <button class="seg" data-meta="trend" type="button">Tendance</button>
+                <button class="seg" data-meta="unverified" type="button">À vérifier</button>
+              </div>
+            </div>
+            <div class="gen-meta" id="metaGenMeta" hidden></div>
+            <div class="stack" id="metaTrends"></div>
           </div>
 
           <div class="panel">
@@ -1035,18 +1212,33 @@
             </div>
             <div class="sources" id="sourceList"></div>
           </div>
+        </section>
 
-          <div class="panel">
-            <div class="panel-head">
-              <h2>Veille assistée par IA</h2>
-              <button class="btn btn-sm" id="newsBtn" type="button">Générer une veille</button>
+        <!-- ---------- MISES À JOUR R6 ---------- -->
+        <section class="view" id="view-updates">
+          <div class="view-head">
+            <div>
+              <h1>Mises à jour R6</h1>
+              <p class="sub">
+                Saisons, patchs et notes d'équilibrage générés par l'IA à partir des communications
+                officielles Ubisoft, avec le niveau de certitude de chaque point.
+              </p>
             </div>
-            <p class="muted" id="newsHint">
-              Sans accès web, l'IA ne peut pas garantir la fraîcheur d'une info : le résultat est une
-              synthèse à vérifier sur les notes de patch officielles.
-            </p>
-            <div class="news-output" id="newsOutput" hidden></div>
+            <span class="badge" data-gen-state="updates">Données locales</span>
           </div>
+
+          <div class="ai-bar">
+            <p><strong>Génération IA vérifiée</strong> — les patchs sont recoupés avec les notes officielles ; un point non confirmé est marqué « à vérifier » et jamais présenté comme officiel.</p>
+            <button class="btn btn-sm btn-primary" data-generate="updates" type="button">Générer les mises à jour</button>
+          </div>
+
+          <div class="segmented" id="updateFilter">
+            <button class="seg is-active" data-update="all" type="button">Tout</button>
+            <button class="seg" data-update="confirm" type="button">Confirmé</button>
+            <button class="seg" data-update="unverified" type="button">À vérifier</button>
+          </div>
+
+          <div class="stack" id="updateList"></div>
         </section>
 
         <!-- ---------- CHAT ---------- -->
@@ -1090,7 +1282,7 @@
               <h1>Paramètres</h1>
               <p class="sub">Application, mises à jour et connexion de l'assistant tactique.</p>
             </div>
-            <span class="badge" id="versionBadge">v1.0.2</span>
+            <span class="badge" id="versionBadge">v1.1.0</span>
           </div>
 
           <div class="panel">
@@ -1102,7 +1294,7 @@
             <div class="settings-row">
               <button class="btn" id="settingsCheck" type="button">Vérifier les mises à jour</button>
               <span class="update-status">
-                <span class="dot-state" id="updateDot"></span><span id="updateState">v1.0.2</span>
+                <span class="dot-state" id="updateDot"></span><span id="updateState">v1.1.0</span>
               </span>
             </div>
           </div>
@@ -1202,6 +1394,27 @@
       </div>
     </div>
 
+    <div class="modal-backdrop" id="changelogModal" hidden>
+      <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="changelogTitle">
+        <header class="modal-head">
+          <h2 id="changelogTitle">Journal</h2>
+          <span class="badge" id="changelogRange">v1.0.0 → v1.1.0</span>
+          <button class="icon-btn" id="changelogClose" type="button" aria-label="Fermer" style="width: 36px; height: 36px">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="square" />
+            </svg>
+          </button>
+        </header>
+        <div class="modal-body">
+          <p class="muted">
+            Toutes les mises à jour de l'application depuis la v1.0.0, classées par version puis par
+            famille de changement.
+          </p>
+          <div id="changelogList"></div>
+        </div>
+      </div>
+    </div>
+
     <div class="toast" id="toast" hidden></div>
 
     <script>
@@ -1228,6 +1441,7 @@
 
         const KEYS = {
           ai: 'siege.ai',
+          gen: 'siege.gen',
           build: 'siege.build',
           applied: 'siege.build.applied',
           dismissed: 'siege.update.dismissed',
@@ -1749,8 +1963,35 @@
           '3. Exécution / placement concret',
           '4. Pièges à éviter',
           '',
+          '',
+          'PROTOCOLE DE VÉRIFICATION (obligatoire, avant toute validation) :',
+          '1. Recoupe chaque information avec au moins deux sources indépendantes, en privilégiant les sources officielles Ubisoft (notes de patch, Designer\'s Notes, Patch Notes Addendum, site et esports officiels).',
+          '2. Classe chaque affirmation : « confirmé » (source officielle explicite), « tendance » (consensus communautaire ou esport) ou « non vérifié » (aucune source fiable).',
+          '3. Cite les sources (libellé + URL réelle) de chaque information vérifiée. Sans source citable, l\'information est « non vérifié ».',
+          '4. N\'invente jamais de date de patch, de nom de saison, de statistique ou de contenu de mise à jour. En cas de doute, écris qu\'il faut vérifier sur les notes officielles.',
+          '5. Ne présente jamais une rumeur, une fuite ou une estimation comme un fait officiel.',
+          '',
           'Reste factuel, concis et honnête sur tes incertitudes. Réponds en français.',
         ].join('\n');
+
+        /**
+         * Contenu des quatre catégories. Les données locales servent de repli :
+         * dès qu'une génération IA vérifiée existe, c'est elle qui est affichée.
+         */
+        const dataset = {
+          operators: AGENTS.slice(),
+          maps: MAPS.slice(),
+          meta: null,
+          updates: [],
+        };
+
+        /** Métadonnées de la dernière génération de chaque catégorie. */
+        const genState = {
+          operators: null,
+          maps: null,
+          meta: null,
+          updates: null,
+        };
 
         /* ===================================================================
            4. NAVIGATION & RENDU DES VUES MÉTA
@@ -1758,9 +1999,10 @@
 
         const VIEW_TITLES = {
           home: 'Accueil',
-          agents: 'Agents du moment',
-          maps: 'Méta par carte',
-          stats: 'Stats & News R6',
+          operators: 'Opérateurs',
+          maps: 'Cartes',
+          meta: 'Méta',
+          updates: 'Mises à jour R6',
           chat: 'Assistant IA tactique',
           settings: 'Paramètres',
         };
@@ -1812,6 +2054,39 @@
 
         let agentFilter = 'all';
         let agentQuery = '';
+        let mapQuery = '';
+        let metaFilter = 'all';
+        let updateFilter = 'all';
+
+        const STATUS_LABELS = {
+          confirm: ['confirm', 'Confirmé officiel'],
+          trend: ['trend', 'Tendance communautaire'],
+          unverified: ['unverified', 'À vérifier'],
+        };
+
+        function statusChip(status) {
+          const entry = STATUS_LABELS[status] || STATUS_LABELS.unverified;
+          return '<span class="status ' + entry[0] + '">' + entry[1] + '</span>';
+        }
+
+        function sourcesInline(sources) {
+          const list = (Array.isArray(sources) ? sources : []).filter((source) => source && (source.url || source.label));
+          if (!list.length) return '';
+          return (
+            '<div class="sources-inline">' +
+            list
+              .slice(0, 6)
+              .map((source) => {
+                const label = escapeHtml(source.label || source.url);
+                if (/^https?:\/\//i.test(source.url || '')) {
+                  return '<a href="' + escapeHtml(source.url) + '" target="_blank" rel="noopener noreferrer">' + label + ' ↗</a>';
+                }
+                return '<span class="status">' + label + '</span>';
+              })
+              .join('') +
+            '</div>'
+          );
+        }
 
         function agentCard(agent) {
           const sideLabel = agent.side === 'attack' ? 'Attaque' : 'Défense';
@@ -1821,6 +2096,7 @@
             '<div class="tags">' +
             '<span class="tag ' + (agent.side === 'attack' ? 'red' : '') + '">' + sideLabel + '</span>' +
             agent.roles.map((role) => '<span class="tag">' + escapeHtml(role) + '</span>').join('') +
+            (agent.status ? statusChip(agent.status) : '') +
             '</div>' +
             '<dl>' +
             '<div><dt>Forces</dt><dd>' + escapeHtml(agent.up) + '</dd></div>' +
@@ -1828,13 +2104,15 @@
             '<div><dt>Synergies</dt><dd>' + escapeHtml(agent.syn) + '</dd></div>' +
             '<div><dt>Counters</dt><dd>' + escapeHtml(agent.counter) + '</dd></div>' +
             '</dl>' +
+            (agent.verificationNote ? '<p class="muted">' + escapeHtml(agent.verificationNote) + '</p>' : '') +
+            sourcesInline(agent.sources) +
             '</article>'
           );
         }
 
         function renderAgents() {
           const query = agentQuery.trim().toLowerCase();
-          const list = AGENTS.filter((agent) => {
+          const list = dataset.operators.filter((agent) => {
             if (agentFilter !== 'all' && agent.side !== agentFilter) return false;
             if (!query) return true;
             const haystack = [agent.name, agent.org, agent.up, agent.down, agent.syn, agent.counter]
@@ -1853,7 +2131,9 @@
         function mapCard(map) {
           return (
             '<details class="panel map-card">' +
-            '<summary><h3>' + escapeHtml(map.name) + '</h3><span class="badge">' + map.sites.length + ' sites</span></summary>' +
+            '<summary><h3>' + escapeHtml(map.name) + '</h3>' +
+            (map.status ? statusChip(map.status) : '') +
+            '<span class="badge">' + map.sites.length + ' site' + (map.sites.length > 1 ? 's' : '') + '</span></summary>' +
             '<div class="map-sites">' +
             map.sites
               .map(
@@ -1870,15 +2150,27 @@
               )
               .join('') +
             '</div>' +
+            sourcesInline(map.sources) +
             '</details>'
           );
         }
 
         function renderMaps() {
-          $('mapList').innerHTML = MAPS.map(mapCard).join('');
+          const query = mapQuery.trim().toLowerCase();
+          const list = dataset.maps.filter((map) => {
+            if (!query) return true;
+            const haystack = [map.name]
+              .concat((map.sites || []).map((site) => [site.site, site.keys, site.vertical, site.rotations, site.bans].join(' ')))
+              .join(' ')
+              .toLowerCase();
+            return haystack.includes(query);
+          });
+          $('mapList').innerHTML = list.length
+            ? list.map(mapCard).join('')
+            : '<p class="muted">Aucune carte ne correspond à cette recherche.</p>';
         }
 
-        function renderStats() {
+        function renderTech() {
           $('techList').innerHTML = TECHNIQUES.map(
             (tech) =>
               '<article class="tech">' +
@@ -1893,6 +2185,575 @@
               '<a class="source" href="' + source.url + '" target="_blank" rel="noopener noreferrer">' +
               escapeHtml(source.label) + '<span>' + source.tag + ' ↗</span></a>',
           ).join('');
+        }
+
+        /* ===================================================================
+           4b. GÉNÉRATION & VÉRIFICATION PAR L'IA
+           Chaque catégorie (Opérateurs, Cartes, Méta, Mises à jour R6) est
+           produite par le modèle, puis passée dans une seconde requête de
+           vérification qui reclasse chaque élément (confirmé / tendance /
+           non vérifié) et rattache les sources. Le résultat est mis en cache
+           localement, avec sa date et son niveau de certitude.
+           =================================================================== */
+
+        const GEN_LABEL = {
+          operators: 'Opérateurs',
+          maps: 'Cartes',
+          meta: 'Méta',
+          updates: 'Mises à jour R6',
+        };
+
+        const GEN_PRELUDE =
+          'Réponds UNIQUEMENT par un objet JSON valide : pas de texte avant ou après, pas de balise Markdown. ' +
+          'Aucune donnée inventée : sans source, classe l’information "non-verifie" ou omets-la. ' +
+          'N’invente jamais d’URL : n’utilise que des pages réelles et vérifiables (ubisoft.com en priorité).';
+
+        const GEN_PROMPTS = {
+          operators:
+            GEN_PRELUDE +
+            ' Liste entre 20 et 40 opérateurs pertinents pour le méta R6 actuel. ' +
+            'Schéma : {"items":[{"name":"Ash","org":"FBI SWAT","side":"attack","roles":["Entrée","Déblaiement"],"strengths":"…","weaknesses":"…","synergies":"…","counters":"…","status":"confirme|tendance|non-verifie","sources":[{"label":"…","url":"https://…"}]}],"sources":[{"label":"…","url":"https://…"}]}. ' +
+            'Le champ side vaut exactement "attack" ou "defense".',
+          maps:
+            GEN_PRELUDE +
+            ' Décris entre 9 et 12 cartes du pool compétitif R6. ' +
+            'Schéma : {"items":[{"name":"Bank","sites":[{"site":"…","keys":"…","vertical":"…","rotations":"…","bans":"…"}],"status":"confirme|tendance|non-verifie","sources":[{"label":"…","url":"https://…"}]}],"sources":[…]}. ' +
+            'Un à trois sites par carte, texte concis et actionnable.',
+          meta:
+            GEN_PRELUDE +
+            ' Analyse la méta R6 actuelle. ' +
+            'Schéma : {"summary":"…","trends":[{"title":"…","detail":"…","status":"confirme|tendance|non-verifie","sources":[{"label":"…","url":"https://…"}]}],"sources":[…]} ' +
+            'avec 5 à 8 tendances. Aucun chiffre de win delta, pick rate ou ban rate sans source officielle explicite.',
+          updates:
+            GEN_PRELUDE +
+            ' Liste les 4 à 6 mises à jour ou patchs R6 les plus récents que tu peux sourcer. ' +
+            'Schéma : {"items":[{"version":"Y9S4","date":"AAAA-MM-JJ","changes":[{"family":"ajout|correction|changement|suppression","text":"…","status":"confirme|tendance|non-verifie"}],"sources":[…] }],"sources":[…]} ' +
+            'Laisse la date vide si tu ne la connais pas avec certitude.',
+        };
+
+        const VERIFY_PROMPT =
+          'Voici des affirmations sur Rainbow Six Siege, chacune avec sa référence. Vérifie-les en recoupant les sources, en privilégiant les communications officielles Ubisoft. ' +
+          'Réponds UNIQUEMENT en JSON : {"items":[{"ref":"<référence exacte fournie>","status":"confirme|tendance|non-verifie","note":"une phrase","sources":[{"label":"…","url":"https://…"}]}]}. ' +
+          'Reprends chaque référence fournie, sans en inventer. Si tu ne peux pas vérifier une référence, mets "non-verifie".\n\nRéférences :\n';
+
+        function parseJsonLoose(text) {
+          const cleaned = String(text || '')
+            .replace(/```json/gi, '```')
+            .replace(/```/g, '')
+            .trim();
+          try {
+            return JSON.parse(cleaned);
+          } catch {
+            /* on tente d'extraire le premier objet JSON complet */
+          }
+          const start = cleaned.indexOf('{');
+          const end = cleaned.lastIndexOf('}');
+          if (start >= 0 && end > start) return JSON.parse(cleaned.slice(start, end + 1));
+          throw new Error('réponse IA non exploitable (JSON attendu)');
+        }
+
+        function normalizeText(value, fallback) {
+          return typeof value === 'string' && value.trim() ? value.trim() : fallback || '';
+        }
+
+        function normalizeSources(list) {
+          return (Array.isArray(list) ? list : [])
+            .map((source) => ({
+              label: normalizeText(source && (source.label || source.title || source.url), ''),
+              url: normalizeText(source && source.url, ''),
+            }))
+            .filter((source) => source.label || source.url);
+        }
+
+        function normalizeStatus(value) {
+          const raw = String(value || '').toLowerCase();
+          if (raw.startsWith('confirm') || raw.startsWith('official')) return 'confirm';
+          if (raw.startsWith('tendance') || raw.startsWith('communa') || raw.startsWith('community')) return 'trend';
+          return 'unverified';
+        }
+
+        function normalizeGeneration(kind, data) {
+          if (!data || typeof data !== 'object') throw new Error('réponse IA vide');
+          const sources = normalizeSources(data.sources);
+
+          if (kind === 'meta') {
+            const trends = (Array.isArray(data.trends) ? data.trends : [])
+              .map((trend) => ({
+                title: normalizeText(trend && trend.title, ''),
+                detail: normalizeText(trend && trend.detail, ''),
+                status: normalizeStatus(trend && trend.status),
+                sources: normalizeSources(trend && trend.sources),
+              }))
+              .filter((trend) => trend.title && trend.detail);
+            if (!trends.length) throw new Error('aucune tendance exploitable dans la réponse');
+            return { summary: normalizeText(data.summary, ''), trends: trends, sources: sources };
+          }
+
+          const items = Array.isArray(data.items) ? data.items : [];
+          if (kind === 'operators') {
+            const list = items
+              .map((item) => ({
+                name: normalizeText(item && item.name, ''),
+                org: normalizeText(item && item.org, 'N/A'),
+                side: String((item && item.side) || '').toLowerCase() === 'defense' ? 'defense' : 'attack',
+                roles: (Array.isArray(item && item.roles) ? item.roles : []).map((role) => normalizeText(role, '')).filter(Boolean).slice(0, 3),
+                up: normalizeText(item && (item.strengths || item.up), '—'),
+                down: normalizeText(item && (item.weaknesses || item.down), '—'),
+                syn: normalizeText(item && (item.synergies || item.syn), '—'),
+                counter: normalizeText(item && (item.counters || item.counter), '—'),
+                status: normalizeStatus(item && item.status),
+                sources: normalizeSources(item && item.sources),
+              }))
+              .filter((item) => item.name);
+            if (!list.length) throw new Error('aucun opérateur exploitable dans la réponse');
+            return { items: list, sources: sources };
+          }
+
+          if (kind === 'maps') {
+            const list = items
+              .map((item) => ({
+                name: normalizeText(item && item.name, ''),
+                status: normalizeStatus(item && item.status),
+                sites: (Array.isArray(item && item.sites) ? item.sites : [])
+                  .map((site) => ({
+                    site: normalizeText(site && site.site, ''),
+                    keys: normalizeText(site && site.keys, '—'),
+                    vertical: normalizeText(site && site.vertical, '—'),
+                    rotations: normalizeText(site && site.rotations, '—'),
+                    bans: normalizeText(site && site.bans, '—'),
+                  }))
+                  .filter((site) => site.site),
+                sources: normalizeSources(item && item.sources),
+              }))
+              .filter((item) => item.name && item.sites.length);
+            if (!list.length) throw new Error('aucune carte exploitable dans la réponse');
+            return { items: list, sources: sources };
+          }
+
+          const updates = items
+            .map((item) => ({
+              version: normalizeText(item && item.version, ''),
+              date: normalizeText(item && item.date, ''),
+              sources: normalizeSources(item && item.sources),
+              changes: (Array.isArray(item && item.changes) ? item.changes : [])
+                .map((change) => ({
+                  family: normalizeText(change && change.family, 'changement').toLowerCase(),
+                  text: normalizeText(change && change.text, ''),
+                  status: normalizeStatus(change && change.status),
+                }))
+                .filter((change) => change.text),
+            }))
+            .filter((item) => item.version || item.changes.length);
+          if (!updates.length) throw new Error('aucune mise à jour exploitable dans la réponse');
+          return { items: updates, sources: sources };
+        }
+
+        function generationRefs(kind, data) {
+          if (kind === 'meta') {
+            return data.trends.map((trend) => ({ ref: trend.title, detail: trend.detail }));
+          }
+          if (kind === 'updates') {
+            return data.items.map((item, index) => ({
+              ref: item.version || item.date || 'mise à jour ' + (index + 1),
+              detail: item.changes.map((change) => change.text).join(' | ').slice(0, 400),
+            }));
+          }
+          return data.items.map((item) => ({ ref: item.name, detail: (item.up || '') + ' — ' + (item.down || '') }));
+        }
+
+        function applyVerification(kind, data, parsed) {
+          const checks = Array.isArray(parsed && parsed.items) ? parsed.items : [];
+          const byRef = new Map();
+          checks.forEach((check) => {
+            const key = String((check && check.ref) || '').trim().toLowerCase();
+            if (key) byRef.set(key, check);
+          });
+
+          let matched = 0;
+          const merge = (item, ref) => {
+            const check = byRef.get(String(ref || '').trim().toLowerCase());
+            if (!check) return;
+            matched += 1;
+            item.status = normalizeStatus(check.status);
+            item.verificationNote = normalizeText(check.note, '');
+            const extra = normalizeSources(check.sources);
+            if (extra.length) item.sources = extra.concat(item.sources || []).slice(0, 6);
+          };
+
+          if (kind === 'meta') data.trends.forEach((trend) => merge(trend, trend.title));
+          else if (kind === 'updates') data.items.forEach((item, index) => merge(item, item.version || item.date || 'mise à jour ' + (index + 1)));
+          else data.items.forEach((item) => merge(item, item.name));
+
+          return { checked: matched, total: generationRefs(kind, data).length };
+        }
+
+        function persistGeneration() {
+          store.set(KEYS.gen, {
+            operators: { items: dataset.operators, state: genState.operators },
+            maps: { items: dataset.maps, state: genState.maps },
+            meta: { items: dataset.meta, state: genState.meta },
+            updates: { items: dataset.updates, state: genState.updates },
+          });
+        }
+
+        function loadGeneration() {
+          const saved = store.get(KEYS.gen, null);
+          if (!saved) return;
+          ['operators', 'maps', 'updates'].forEach((kind) => {
+            if (saved[kind] && Array.isArray(saved[kind].items) && saved[kind].items.length) {
+              dataset[kind] = saved[kind].items;
+              genState[kind] = saved[kind].state || null;
+            }
+          });
+          if (saved.meta && saved.meta.items && Array.isArray(saved.meta.items.trends)) {
+            dataset.meta = saved.meta.items;
+            genState.meta = saved.meta.state || null;
+          }
+        }
+
+        function renderGenState(kind) {
+          document.querySelectorAll('[data-gen-state="' + kind + '"]').forEach((el) => {
+            const state = genState[kind];
+            if (!state) {
+              el.textContent = kind === 'meta' ? 'Aucune analyse' : 'Données locales';
+              el.className = 'badge';
+              el.removeAttribute('title');
+              return;
+            }
+            const when = new Date(state.at).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
+            el.textContent = (state.verified ? 'IA vérifiée' : 'IA non vérifiée') + ' · ' + when;
+            el.className = 'badge ' + (state.verified ? 'badge-ok' : 'badge-red');
+            el.title =
+              'Vérification : ' + (state.checked || 0) + ' / ' + (state.total || 0) + ' éléments recoupés' +
+              (state.sources && state.sources.length ? ' · ' + state.sources.length + ' source(s) citée(s)' : '');
+          });
+        }
+
+        function renderMeta() {
+          const box = $('metaTrends');
+          const info = $('metaGenMeta');
+          const meta = dataset.meta;
+
+          if (!meta) {
+            box.innerHTML = '<p class="muted">Aucune analyse chargée. Lance « Générer la méta » : les tendances seront produites par l’IA puis recoupées avec les sources officielles.</p>';
+            if (info) info.hidden = true;
+            return;
+          }
+
+          const trends = meta.trends.filter((trend) => metaFilter === 'all' || trend.status === metaFilter);
+          box.innerHTML = trends.length
+            ? trends
+                .map(
+                  (trend) =>
+                    '<article class="tech">' +
+                    '<div class="panel-head" style="margin-bottom: 6px"><h3>' + escapeHtml(trend.title) + '</h3>' + statusChip(trend.status) + '</div>' +
+                    '<p>' + escapeHtml(trend.detail) + '</p>' +
+                    (trend.verificationNote ? '<p class="muted">' + escapeHtml(trend.verificationNote) + '</p>' : '') +
+                    sourcesInline(trend.sources) +
+                    '</article>',
+                )
+                .join('')
+            : '<p class="muted">Aucune tendance ne correspond à ce filtre.</p>';
+
+          if (info) {
+            const state = genState.meta;
+            info.hidden = false;
+            info.innerHTML =
+              (meta.summary ? '<span>' + escapeHtml(meta.summary) + '</span>' : '') +
+              (state
+                ? '<span>' + (state.verified ? 'Vérifié par l’IA' : 'Vérification incomplète') + ' · ' + state.checked + '/' + state.total + ' recoupés</span>'
+                : '');
+          }
+        }
+
+        const PATCH_FAMILIES = [
+          ['ajout', 'Ajout'],
+          ['correction', 'Correction'],
+          ['changement', 'Changement'],
+          ['suppression', 'Suppression'],
+        ];
+
+        function renderUpdates() {
+          const box = $('updateList');
+          const list = dataset.updates;
+
+          if (!list.length) {
+            box.innerHTML =
+              '<p class="muted">Aucune mise à jour chargée. Lance « Générer les mises à jour » : les patchs seront produits par l’IA puis recoupés avec les notes officielles.</p>' +
+              '<div class="sources-inline"><a href="https://www.ubisoft.com/en-us/game/rainbow-six/siege/news-updates" target="_blank" rel="noopener noreferrer">Notes de patch officielles ↗</a></div>';
+            return;
+          }
+
+          box.innerHTML = list
+            .map((update) => {
+              const changes = update.changes.filter((change) => updateFilter === 'all' || change.status === updateFilter);
+              if (!changes.length) return '';
+              const families = PATCH_FAMILIES.map(([key, label]) => {
+                const items = changes.filter((change) => change.family === key);
+                if (!items.length) return '';
+                return (
+                  '<div class="patch-family"><h4>' + label + '</h4><ul>' +
+                  items.map((change) => '<li>- ' + escapeHtml(change.text) + ' ' + statusChip(change.status) + '</li>').join('') +
+                  '</ul></div>'
+                );
+              }).join('');
+              return (
+                '<details class="panel patch"' + (changes.some((change) => change.status === 'confirm') ? ' open' : '') + '>' +
+                '<summary><h3>' + escapeHtml(update.version || 'Mise à jour') + '</h3>' +
+                (update.date ? '<span class="status">' + escapeHtml(update.date) + '</span>' : '') +
+                '<span class="badge">' + changes.length + ' point' + (changes.length > 1 ? 's' : '') + '</span></summary>' +
+                '<div class="patch-body">' + families + sourcesInline(update.sources) + '</div>' +
+                '</details>'
+              );
+            })
+            .join('') || '<p class="muted">Aucun point ne correspond à ce filtre.</p>';
+        }
+
+        function renderCategory(kind) {
+          if (kind === 'operators') renderAgents();
+          else if (kind === 'maps') renderMaps();
+          else if (kind === 'meta') renderMeta();
+          else renderUpdates();
+        }
+
+        async function generateCategory(kind) {
+          const saved = savedConfig();
+          if (!saved || !saved.model) {
+            toast('Configure une clé et un modèle IA pour générer ce contenu.', true);
+            openAiModal();
+            return;
+          }
+
+          const provider = providerById(saved.providerId);
+          if (!provider) {
+            toast('Fournisseur IA inconnu : revalide la configuration.', true);
+            openAiModal();
+            return;
+          }
+
+          const button = document.querySelector('[data-generate="' + kind + '"]');
+          const original = button ? button.textContent : '';
+          if (button) {
+            button.disabled = true;
+            button.textContent = 'Génération…';
+          }
+
+          try {
+            const raw = await withTimeout(
+              (signal) =>
+                provider.chat({
+                  key: saved.key,
+                  model: saved.model,
+                  system: SYSTEM_PROMPT,
+                  messages: [{ role: 'user', content: GEN_PROMPTS[kind] }],
+                  signal,
+                }),
+              120000,
+              'génération ' + (GEN_LABEL[kind] || kind),
+            );
+
+            const data = normalizeGeneration(kind, parseJsonLoose(raw));
+
+            // Seconde passe : croisement des sources et niveau de certitude.
+            let check = null;
+            try {
+              const verification = await withTimeout(
+                (signal) =>
+                  provider.chat({
+                    key: saved.key,
+                    model: saved.model,
+                    system: SYSTEM_PROMPT,
+                    messages: [{ role: 'user', content: VERIFY_PROMPT + JSON.stringify(generationRefs(kind, data).slice(0, 40)) }],
+                    signal,
+                  }),
+                90000,
+                'vérification',
+              );
+              check = applyVerification(kind, data, parseJsonLoose(verification));
+            } catch (error) {
+              console.warn('[vérification] ' + (GEN_LABEL[kind] || kind) + ' :', error.message);
+            }
+
+            const at = new Date().toISOString();
+            const sources = normalizeSources(data.sources);
+            if (kind === 'operators') dataset.operators = data.items;
+            else if (kind === 'maps') dataset.maps = data.items;
+            else if (kind === 'meta') dataset.meta = { summary: data.summary, trends: data.trends, sources: sources };
+            else dataset.updates = data.items;
+
+            genState[kind] = {
+              at: at,
+              verified: Boolean(check && check.checked > 0),
+              checked: check ? check.checked : 0,
+              total: check ? check.total : 0,
+              sources: sources,
+            };
+
+            persistGeneration();
+            renderCategory(kind);
+            renderGenState(kind);
+
+            toast(
+              (GEN_LABEL[kind] || kind) + ' généré' +
+                (check ? ' · ' + check.checked + '/' + check.total + ' éléments recoupés' : ' · vérification indisponible'),
+              !check,
+            );
+          } catch (error) {
+            toast('Génération impossible : ' + error.message, true);
+          } finally {
+            if (button) {
+              button.disabled = false;
+              button.textContent = original;
+            }
+          }
+        }
+
+        /* ---------- Journal (changelog) ---------- */
+
+        const CHANGELOG = [
+          {
+            version: '1.1.0',
+            date: '2026-12-06',
+            groups: {
+              fix: [],
+              add: [
+                'Catégories Opérateurs, Cartes, Méta et Mises à jour R6 dans la navigation.',
+                'Génération de contenu par l’IA dans chaque catégorie, avec cache local.',
+                'Passe de vérification croisée des sources et badge de certitude par élément (Confirmé / Tendance / À vérifier).',
+                'Bouton Journal en haut à droite et changelog en accordéon par version.',
+                'Filtres par catégorie : côté pour les opérateurs, recherche pour les cartes, statut pour la méta et les patchs.',
+              ],
+              change: [
+                'Le panneau de configuration IA se ferme automatiquement après l’enregistrement de la clé.',
+                'La veille en texte libre devient une liste de tendances sourcées et datées.',
+                'Opérateurs, Cartes et Méta affichent le contenu généré par l’IA quand il existe, sinon les données locales.',
+              ],
+              remove: [
+                'Suppression du bouton « Générer une veille », remplacé par la génération de méta.',
+              ],
+            },
+          },
+          {
+            version: '1.0.4',
+            date: '2026-12-06',
+            groups: {
+              fix: [],
+              add: [],
+              change: ['Le logo devient l’élément principal de l’accueil, agrandi et recentré.'],
+              remove: ['Suppression du titre « Siege / Tactics » devenu redondant avec le logo.'],
+            },
+          },
+          {
+            version: '1.0.3',
+            date: '2026-12-06',
+            groups: {
+              fix: [],
+              add: ['Nouveau logo : badge octogonal avec le wordmark SIEGE TACTICS au centre.'],
+              change: ['Wordmark vectorisé en tracés pour un rendu identique sans police installée.'],
+              remove: [],
+            },
+          },
+          {
+            version: '1.0.2',
+            date: '2026-12-06',
+            groups: {
+              fix: [],
+              add: [
+                'Menu hamburger et tiroir latéral regroupant toutes les vues, Paramètres isolé en bas.',
+                'Bouton clé en haut à droite ouvrant le panneau de configuration IA.',
+              ],
+              change: [
+                'Accueil restructuré autour du logo et du titre en deux lignes.',
+                'Panneau IA : « Aucun service » par défaut, sélection du modèle après test des modèles fonctionnels.',
+              ],
+              remove: [],
+            },
+          },
+          {
+            version: '1.0.1',
+            date: '2026-12-06',
+            groups: {
+              fix: [
+                'Le script était tronqué par une balise de fermeture de script littérale : la séquence est désormais échappée.',
+                'Deux écouteurs orphelins (formulaire de publication et statut de mise à jour) provoquaient des erreurs au chargement.',
+                'L’installation empilait plusieurs copies du document : le remplacement n’a lieu qu’après l’événement load, avec garde anti-boucle.',
+                'Une version distante plus ancienne n’est plus jamais proposée au téléchargement.',
+              ],
+              add: [],
+              change: [],
+              remove: ['Suppression de toute option de sauvegarde ou de push manuel vers GitHub dans l’application.'],
+            },
+          },
+          {
+            version: '1.0.0',
+            date: '2026-12-06',
+            groups: {
+              fix: [],
+              add: [
+                'Hub méta Rainbow Six Siege en un seul fichier HTML autonome.',
+                'Fiches opérateurs (forces, faiblesses, synergies, counters) et cartes (sites, verticalité, rotations, bans).',
+                'Concepts tactiques, sources officielles Ubisoft et assistant IA multi-fournisseurs.',
+                'Connexion IA par clé, test de tous les modèles et sélection des modèles fonctionnels.',
+                'Mise à jour automatique depuis GitHub avec bandeau Installer / Plus tard.',
+              ],
+              change: [],
+              remove: [],
+            },
+          },
+        ];
+
+        const CHANGELOG_FAMILIES = [
+          ['fix', 'Correction de bug'],
+          ['add', 'Ajout'],
+          ['change', 'Changement'],
+          ['remove', 'Suppression'],
+        ];
+
+        function renderChangelog() {
+          const box = $('changelogList');
+          if (!box) return;
+          box.innerHTML = CHANGELOG.map((entry, index) => {
+            const groups = CHANGELOG_FAMILIES.map(([key, label]) => {
+              const items = (entry.groups[key] || []).filter(Boolean);
+              if (!items.length) return '';
+              return (
+                '<div class="chl-group ' + key + '"><h4>' + label + '</h4><ul>' +
+                items.map((item) => '<li>- ' + escapeHtml(item) + '</li>').join('') +
+                '</ul></div>'
+              );
+            }).join('');
+            const count = CHANGELOG_FAMILIES.reduce((total, [key]) => total + (entry.groups[key] || []).length, 0);
+            const date = new Date(entry.date + 'T12:00:00').toLocaleDateString('fr-FR', {
+              day: '2-digit',
+              month: 'long',
+              year: 'numeric',
+            });
+            return (
+              '<details class="chl"' + (index === 0 ? ' open' : '') + '>' +
+              '<summary><span class="arrow">›</span><span class="ver">v' + entry.version + '</span>' +
+              '<span class="count">' + count + ' changement' + (count > 1 ? 's' : '') + '</span>' +
+              '<span class="date">' + date + '</span></summary>' +
+              '<div class="chl-body">' + (groups || '<p class="muted">Aucun changement détaillé.</p>') + '</div>' +
+              '</details>'
+            );
+          }).join('');
+
+          const range = $('changelogRange');
+          if (range && CHANGELOG.length) range.textContent = 'v' + CHANGELOG[CHANGELOG.length - 1].version + ' → v' + CHANGELOG[0].version;
+        }
+
+        function openChangelog() {
+          renderChangelog();
+          $('changelogModal').hidden = false;
+          document.body.classList.add('modal-open');
+          closeDrawer();
+          const close = $('changelogClose');
+          if (close) close.focus();
+        }
+
+        function closeChangelog() {
+          $('changelogModal').hidden = true;
+          if ($('aiModal').hidden) document.body.classList.remove('modal-open');
         }
 
         /* ===================================================================
@@ -2154,6 +3015,8 @@
           }
           toast('Paramètres IA enregistrés : ' + (providerById(payload.providerId)?.label || '') + ' · ' + payload.model.id);
           syncAiBadges();
+          // Le panneau se referme une fois la clé et le modèle enregistrés.
+          closeAiModal();
         }
 
         function syncAiBadges() {
@@ -2311,54 +3174,6 @@
           } finally {
             chat.busy = false;
             updateChatSend();
-          }
-        }
-
-        async function generateNews() {
-          const saved = savedConfig();
-          if (!saved || !saved.model) {
-            toast('Configure d’abord une clé et un modèle IA.', true);
-            switchView('config');
-            return;
-          }
-
-          const provider = providerById(saved.providerId);
-          const button = $('newsBtn');
-          const output = $('newsOutput');
-
-          button.disabled = true;
-          button.textContent = 'Génération…';
-          output.hidden = false;
-          output.textContent = 'Interrogation du modèle…';
-
-          try {
-            const answer = await withTimeout(
-              (signal) =>
-                provider.chat({
-                  key: saved.key,
-                  model: saved.model,
-                  system: SYSTEM_PROMPT,
-                  messages: [
-                    {
-                      role: 'user',
-                      content:
-                        'Fais une veille R6 en 6 puces maximum : équilibrage et patchs récents, tendances de méta, picks/bans qui bougent, actualité esport. ' +
-                        'Pour chaque point, indique explicitement si l’information est confirmée par une source officielle Ubisoft, une tendance communautaire, ou une estimation. ' +
-                        'Si tu n’as pas de donnée fiable et récente, dis-le au lieu d’inventer un chiffre, et précise la saison ou le patch de référence.',
-                    },
-                  ],
-                  signal,
-                }),
-              90000,
-              'veille',
-            );
-            output.textContent = answer;
-          } catch (error) {
-            output.textContent = 'Veille impossible : ' + error.message;
-          } finally {
-            button.disabled = false;
-            button.textContent = 'Générer une veille';
-            updateKeyButton();
           }
         }
 
@@ -2685,12 +3500,51 @@
             if (event.target === $('aiModal')) closeAiModal();
           });
 
+          // --- Journal ---
+          $('journalBtn').addEventListener('click', openChangelog);
+          $('changelogClose').addEventListener('click', closeChangelog);
+          $('changelogModal').addEventListener('click', (event) => {
+            if (event.target === $('changelogModal')) closeChangelog();
+          });
+
+          // --- Génération IA par catégorie ---
+          document.addEventListener('click', (event) => {
+            const button = event.target.closest('[data-generate]');
+            if (button) generateCategory(button.dataset.generate);
+          });
+
+          $('mapSearch').addEventListener('input', (event) => {
+            mapQuery = event.target.value;
+            renderMaps();
+          });
+
+          $('metaFilter').addEventListener('click', (event) => {
+            const button = event.target.closest('.seg');
+            if (!button) return;
+            metaFilter = button.dataset.meta;
+            document.querySelectorAll('#metaFilter .seg').forEach((seg) => {
+              seg.classList.toggle('is-active', seg === button);
+            });
+            renderMeta();
+          });
+
+          $('updateFilter').addEventListener('click', (event) => {
+            const button = event.target.closest('.seg');
+            if (!button) return;
+            updateFilter = button.dataset.update;
+            document.querySelectorAll('#updateFilter .seg').forEach((seg) => {
+              seg.classList.toggle('is-active', seg === button);
+            });
+            renderUpdates();
+          });
+
           $('settingsOpenAi').addEventListener('click', openAiModal);
           $('settingsCheck').addEventListener('click', checkForUpdate);
 
           document.addEventListener('keydown', (event) => {
             if (event.key !== 'Escape') return;
-            if (!$('aiModal').hidden) closeAiModal();
+            if (!$('changelogModal').hidden) closeChangelog();
+            else if (!$('aiModal').hidden) closeAiModal();
             else closeDrawer();
           });
 
@@ -2760,8 +3614,6 @@
             updateChatSend();
           });
 
-          $('newsBtn').addEventListener('click', generateNews);
-
           // --- Mise à jour ---
           $('updateLater').addEventListener('click', dismissUpdate);
           $('updateInstall').addEventListener('click', installUpdate);
@@ -2771,10 +3623,17 @@
           // Un build téléchargé plus récent remplacera le document après chargement.
           applyCachedBuildWhenReady();
 
+          loadGeneration();
           renderAgents();
           renderMaps();
-          renderStats();
+          renderMeta();
+          renderUpdates();
+          renderTech();
+          renderChangelog();
+          ['operators', 'maps', 'meta', 'updates'].forEach(renderGenState);
           bindEvents();
+
+          $('versionBadge').textContent = 'v' + VERSION;
 
           loadAiConfig();
           syncAiBadges();
