@@ -1,0 +1,2433 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Version de l'application : comparée à celle du dépôt GitHub au démarrage -->
+    <meta name="siege-version" content="1.0.1" />
+    <title>Siege Tactics — Hub méta R6</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a0b0d'/%3E%3Cpath d='M16 4l10 4v10c0 5-4 8-10 10-6-2-10-5-10-10V8z' fill='%23e11d2e'/%3E%3C/svg%3E"
+    />
+    <style>
+      /* =====================================================================
+         DESIGN SYSTEM — DA tactique / esport R6
+         ===================================================================== */
+      :root {
+        /* Fond & surfaces */
+        --bg: #0a0b0d;
+        --bg-2: #0e1014;
+        --panel: #12151a;
+        --panel-2: #171b21;
+        --panel-3: #1d222a;
+        --line: #262b33;
+        --line-strong: #353c46;
+
+        /* Texte */
+        --text: #e7e9ed;
+        --muted: #8b93a0;
+        --muted-2: #6e7480;
+
+        /* Couleur signature R6 */
+        --r6-red: #e11d2e;
+        --r6-red-hover: #f43a4a;
+        --r6-red-dark: #93121f;
+        --r6-red-soft: rgba(225, 29, 46, 0.12);
+
+        /* États */
+        --ok: #4ec9a0;
+        --warn: #e0a43c;
+        --disabled-bg: #2a2d34;
+        --disabled-text: #6e7480;
+
+        --radius: 4px;
+        --font: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+        --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+      }
+
+      * { box-sizing: border-box; }
+
+      html, body { margin: 0; min-height: 100%; }
+
+      body {
+        background:
+          linear-gradient(rgba(255, 255, 255, 0.014) 1px, transparent 1px) 0 0 / 100% 34px,
+          radial-gradient(900px 600px at 12% -5%, rgba(225, 29, 46, 0.12), transparent 60%),
+          var(--bg);
+        color: var(--text);
+        font-family: var(--font);
+        font-size: 15px;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      ::selection { background: var(--r6-red); color: #fff; }
+
+      /* =====================================================================
+         STRUCTURE
+         ===================================================================== */
+      .shell {
+        display: grid;
+        grid-template-columns: 248px minmax(0, 1fr);
+        min-height: 100vh;
+      }
+
+      .sidebar {
+        position: sticky;
+        top: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+        height: 100vh;
+        padding: 22px 16px 16px;
+        background: linear-gradient(180deg, #0d0f13, #090a0c);
+        border-right: 1px solid var(--line);
+      }
+
+      .logo { display: flex; flex-direction: column; gap: 2px; padding: 0 6px; }
+
+      .logo strong {
+        font-size: 1.02rem;
+        font-weight: 800;
+        letter-spacing: 0.18em;
+        line-height: 1.2;
+      }
+
+      .logo strong span { color: var(--r6-red); }
+
+      .logo em {
+        font-family: var(--mono);
+        font-style: normal;
+        font-size: 0.64rem;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--muted-2);
+      }
+
+      .nav { display: flex; flex-direction: column; gap: 3px; }
+
+      .nav-label {
+        padding: 14px 8px 6px;
+        font-family: var(--mono);
+        font-size: 0.62rem;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--muted-2);
+      }
+
+      .nav-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        padding: 9px 11px;
+        border: 1px solid transparent;
+        border-radius: var(--radius);
+        background: none;
+        color: var(--muted);
+        font: inherit;
+        font-size: 0.86rem;
+        font-weight: 500;
+        text-align: left;
+        cursor: pointer;
+        transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+      }
+
+      .nav-item::before {
+        content: "";
+        width: 3px;
+        height: 15px;
+        background: transparent;
+        transition: background 120ms ease;
+      }
+
+      .nav-item:hover { color: var(--text); background: rgba(255, 255, 255, 0.03); }
+
+      .nav-item.is-active {
+        border-color: var(--line);
+        background: var(--panel);
+        color: var(--text);
+        font-weight: 600;
+      }
+
+      .nav-item.is-active::before { background: var(--r6-red); }
+
+      .side-foot {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: auto;
+        padding: 12px 8px 4px;
+        border-top: 1px solid var(--line);
+        font-family: var(--mono);
+        font-size: 0.68rem;
+        letter-spacing: 0.06em;
+        color: var(--muted-2);
+      }
+
+      .dot-state {
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        margin-right: 6px;
+        border-radius: 50%;
+        background: var(--muted-2);
+        vertical-align: middle;
+      }
+
+      .dot-state[data-on="1"] { background: var(--ok); box-shadow: 0 0 8px rgba(78, 201, 160, 0.7); }
+      .dot-state[data-on="0"] { background: var(--warn); }
+
+      .content {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        padding: 26px 28px 40px;
+      }
+
+      /* =====================================================================
+         COMPOSANTS
+         ===================================================================== */
+      .view { display: none; flex-direction: column; gap: 20px; }
+      .view.is-active { display: flex; }
+
+      .view-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 18px;
+        flex-wrap: wrap;
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 1.42rem;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+      }
+
+      .sub { margin: 4px 0 0; color: var(--muted); font-size: 0.86rem; max-width: 70ch; }
+
+      h2 {
+        margin: 0;
+        font-family: var(--mono);
+        font-size: 0.72rem;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      h3 { margin: 0; font-size: 0.98rem; font-weight: 700; }
+
+      .panel {
+        padding: 18px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: linear-gradient(180deg, var(--panel), var(--bg-2));
+      }
+
+      .panel-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+      }
+
+      .grid { display: grid; gap: 12px; }
+
+      .grid.cards { grid-template-columns: repeat(auto-fill, minmax(258px, 1fr)); }
+
+      .grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+      /* --- Boutons --- */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 40px;
+        padding: 0 16px;
+        border: 1px solid var(--line-strong);
+        border-radius: var(--radius);
+        background: var(--panel-2);
+        color: var(--text);
+        font: inherit;
+        font-size: 0.84rem;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        cursor: pointer;
+        transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+      }
+
+      .btn:hover:not(:disabled) { background: var(--panel-3); border-color: #4a525e; }
+
+      .btn:focus-visible, .input:focus-visible, textarea:focus-visible, select:focus-visible {
+        outline: 2px solid var(--r6-red);
+        outline-offset: 2px;
+      }
+
+      /* Bouton principal actif = exactement le rouge de la DA */
+      .btn-primary {
+        border-color: var(--r6-red);
+        background: var(--r6-red);
+        color: #fff;
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        border-color: var(--r6-red-hover);
+        background: var(--r6-red-hover);
+      }
+
+      /* État désactivé / grisé unifié */
+      .btn:disabled,
+      .btn[aria-disabled="true"] {
+        border-color: #23262c;
+        background: var(--disabled-bg);
+        color: var(--disabled-text);
+        cursor: not-allowed;
+        box-shadow: none;
+        transform: none;
+      }
+
+      .btn-ghost {
+        min-height: 32px;
+        padding: 0 12px;
+        border-color: var(--line);
+        background: transparent;
+        color: var(--muted);
+        font-size: 0.78rem;
+      }
+
+      .btn-ghost:hover:not(:disabled) { color: var(--text); background: rgba(255, 255, 255, 0.04); }
+
+      .btn-sm { min-height: 32px; padding: 0 12px; font-size: 0.78rem; }
+
+      .btn-block { width: 100%; }
+
+      /* --- Champs --- */
+      .input, textarea, select {
+        width: 100%;
+        min-height: 42px;
+        padding: 9px 12px;
+        border: 1px solid var(--line-strong);
+        border-radius: var(--radius);
+        background: #0d1014;
+        color: var(--text);
+        font: inherit;
+        font-size: 0.88rem;
+      }
+
+      select { cursor: pointer; }
+
+      .input::placeholder, textarea::placeholder { color: #5c6470; }
+
+      .field { display: flex; flex-direction: column; gap: 6px; }
+
+      .field label {
+        font-family: var(--mono);
+        font-size: 0.66rem;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .field-help { color: var(--muted-2); font-size: 0.74rem; }
+
+      .input-group { display: flex; gap: 8px; }
+
+      .input-group .input { flex: 1 1 auto; }
+
+      .segmented {
+        display: inline-flex;
+        padding: 3px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--panel);
+      }
+
+      .seg {
+        padding: 6px 13px;
+        border: 0;
+        border-radius: 3px;
+        background: none;
+        color: var(--muted);
+        font: inherit;
+        font-size: 0.78rem;
+        cursor: pointer;
+      }
+
+      .seg.is-active { background: var(--panel-3); color: var(--text); font-weight: 600; }
+
+      /* --- Badges / tags --- */
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 9px;
+        border: 1px solid var(--line-strong);
+        border-radius: 999px;
+        background: var(--panel-2);
+        font-family: var(--mono);
+        font-size: 0.68rem;
+        letter-spacing: 0.05em;
+        color: var(--muted);
+      }
+
+      .badge-red { border-color: rgba(225, 29, 46, 0.5); background: var(--r6-red-soft); color: #ff7a86; }
+      .badge-ok { border-color: rgba(78, 201, 160, 0.4); background: rgba(78, 201, 160, 0.1); color: var(--ok); }
+      .badge-warn { border-color: rgba(224, 164, 60, 0.4); background: rgba(224, 164, 60, 0.1); color: var(--warn); }
+
+      .tag {
+        display: inline-block;
+        padding: 2px 7px;
+        border: 1px solid var(--line);
+        border-radius: 3px;
+        background: var(--panel-2);
+        font-family: var(--mono);
+        font-size: 0.66rem;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+      }
+
+      .tag.red { border-color: rgba(225, 29, 46, 0.45); color: #ff8a94; }
+
+      /* --- Cartes agent --- */
+      .agent {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 15px;
+        border: 1px solid var(--line);
+        border-left: 2px solid var(--line-strong);
+        border-radius: var(--radius);
+        background: linear-gradient(180deg, var(--panel), var(--bg-2));
+      }
+
+      .agent.attack { border-left-color: var(--r6-red); }
+      .agent.defense { border-left-color: #5b90c9; }
+
+      .agent-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+
+      .agent-org {
+        font-family: var(--mono);
+        font-size: 0.62rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted-2);
+      }
+
+      .agent dl { margin: 0; display: grid; gap: 7px; }
+
+      .agent dt {
+        font-family: var(--mono);
+        font-size: 0.62rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted-2);
+      }
+
+      .agent dd { margin: 1px 0 0; font-size: 0.83rem; color: #c6cbd3; }
+
+      .tags { display: flex; flex-wrap: wrap; gap: 5px; }
+
+      /* --- Cartes map --- */
+      .map-card summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 4px 0;
+        cursor: pointer;
+        list-style: none;
+      }
+
+      .map-card summary::-webkit-details-marker { display: none; }
+
+      .map-card[open] summary { margin-bottom: 12px; }
+
+      .map-sites { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+
+      .site {
+        padding: 13px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--panel-2);
+      }
+
+      .site h4 {
+        margin: 0 0 8px;
+        font-family: var(--mono);
+        font-size: 0.72rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #ff8a94;
+      }
+
+      .site dl { margin: 0; display: grid; gap: 6px; }
+      .site dt { font-family: var(--mono); font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted-2); }
+      .site dd { margin: 0; font-size: 0.8rem; color: #c6cbd3; }
+
+      /* --- Technique --- */
+      .tech { display: flex; flex-direction: column; gap: 8px; }
+      .tech p { margin: 0; font-size: 0.84rem; color: #c6cbd3; }
+      .tech ol { margin: 0; padding-left: 18px; color: var(--muted); font-size: 0.8rem; }
+
+      /* --- Config IA --- */
+      .steps { display: flex; flex-direction: column; gap: 16px; counter-reset: step; }
+
+      .step {
+        position: relative;
+        padding: 18px 18px 18px 54px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: linear-gradient(180deg, var(--panel), var(--bg-2));
+      }
+
+      .step::before {
+        counter-increment: step;
+        content: counter(step, decimal-leading-zero);
+        position: absolute;
+        top: 16px;
+        left: 16px;
+        width: 26px;
+        height: 26px;
+        display: grid;
+        place-items: center;
+        border: 1px solid var(--line-strong);
+        border-radius: 2px;
+        font-family: var(--mono);
+        font-size: 0.7rem;
+        color: var(--muted);
+      }
+
+      .step.is-locked { opacity: 0.55; }
+
+      .step-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+
+      .progress {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        margin-top: 12px;
+      }
+
+      .progress-track {
+        height: 5px;
+        overflow: hidden;
+        border-radius: 2px;
+        background: #1f242b;
+      }
+
+      .progress-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, var(--r6-red-dark), var(--r6-red));
+        transition: width 180ms ease;
+      }
+
+      .progress-meta {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        font-family: var(--mono);
+        font-size: 0.7rem;
+        color: var(--muted);
+      }
+
+      .callout {
+        padding: 11px 13px;
+        border: 1px solid var(--line);
+        border-left: 2px solid var(--line-strong);
+        border-radius: var(--radius);
+        background: var(--panel-2);
+        font-size: 0.8rem;
+        color: var(--muted);
+      }
+
+      .callout.ok { border-left-color: var(--ok); color: #a9e6d2; }
+      .callout.warn { border-left-color: var(--warn); color: #f0cf9a; }
+      .callout.err { border-left-color: var(--r6-red); color: #ff9aa3; }
+
+      .failures { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; max-height: 190px; overflow: auto; }
+      .failures li {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 5px 8px;
+        border: 1px solid var(--line);
+        border-radius: 2px;
+        background: #0f1216;
+        font-family: var(--mono);
+        font-size: 0.68rem;
+        color: var(--muted-2);
+      }
+
+      /* --- Chat --- */
+      .chat {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        height: calc(100vh - 210px);
+        min-height: 420px;
+      }
+
+      .chat-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+      .chat-log {
+        flex: 1;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 4px 2px;
+      }
+
+      .msg { display: flex; flex-direction: column; gap: 5px; max-width: 88%; }
+
+      .msg-role {
+        font-family: var(--mono);
+        font-size: 0.62rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted-2);
+      }
+
+      .msg-body {
+        padding: 12px 14px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--panel);
+        font-size: 0.87rem;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+
+      .msg.user { align-self: flex-end; align-items: flex-end; }
+      .msg.user .msg-body { border-color: rgba(225, 29, 46, 0.4); background: var(--r6-red-soft); }
+      .msg.assistant .msg-body { border-left: 2px solid var(--r6-red); }
+      .msg.error .msg-body { border-color: rgba(225, 29, 46, 0.5); background: rgba(225, 29, 46, 0.08); color: #ff9aa3; }
+
+      .chat-empty {
+        margin: auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        padding: 30px;
+        text-align: center;
+        color: var(--muted);
+      }
+
+      .chat-form { display: flex; gap: 10px; align-items: flex-end; }
+      .chat-form textarea { flex: 1 1 auto; resize: vertical; min-height: 54px; max-height: 180px; }
+
+      .typing { display: inline-flex; gap: 4px; align-items: center; }
+      .typing span {
+        width: 5px; height: 5px; border-radius: 50%; background: var(--r6-red);
+        animation: pulse 1s infinite ease-in-out;
+      }
+      .typing span:nth-child(2) { animation-delay: 0.15s; }
+      .typing span:nth-child(3) { animation-delay: 0.3s; }
+
+      @keyframes pulse { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+
+      /* --- Sources / news --- */
+      .sources { display: grid; gap: 8px; }
+
+      .source {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--panel-2);
+        color: var(--text);
+        font-size: 0.83rem;
+        text-decoration: none;
+      }
+
+      .source:hover { border-color: var(--r6-red); }
+      .source span { color: var(--muted-2); font-family: var(--mono); font-size: 0.68rem; }
+
+      .news-output {
+        margin-top: 12px;
+        padding: 14px;
+        border: 1px solid var(--line);
+        border-left: 2px solid var(--r6-red);
+        border-radius: var(--radius);
+        background: var(--panel-2);
+        font-size: 0.85rem;
+        white-space: pre-wrap;
+      }
+
+      /* --- Bandeau de mise à jour --- */
+      :root { --banner-h: 0px; }
+      body.has-banner { --banner-h: 48px; }
+      .shell { padding-top: var(--banner-h); }
+      .sidebar { top: var(--banner-h); height: calc(100vh - var(--banner-h)); }
+
+      .update-banner {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 60;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 48px;
+        padding: 0 18px;
+        border-bottom: 1px solid var(--line);
+        background: rgba(18, 21, 26, 0.98);
+        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+        font-size: 0.84rem;
+      }
+
+      .update-banner::before {
+        content: "";
+        flex: none;
+        width: 3px;
+        height: 20px;
+        background: var(--r6-red);
+      }
+
+      .update-banner[hidden] { display: none; }
+      #updateText { flex: 1 1 auto; }
+      .update-actions { display: flex; gap: 8px; }
+      .update-banner .btn { min-height: 30px; padding: 0 12px; font-size: 0.78rem; }
+
+      .update-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        font-size: 0.68rem;
+        letter-spacing: 0.06em;
+        text-align: left;
+        cursor: pointer;
+      }
+
+      .update-status:hover { color: var(--text); }
+
+      /* --- Toast --- */
+      .toast {
+        position: fixed;
+        right: 22px;
+        bottom: 22px;
+        z-index: 50;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        max-width: 380px;
+        padding: 12px 16px;
+        border: 1px solid rgba(78, 201, 160, 0.45);
+        border-left: 3px solid var(--ok);
+        border-radius: var(--radius);
+        background: #10201b;
+        color: #c8f3e3;
+        font-size: 0.85rem;
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+      }
+
+      .toast[hidden] { display: none; }
+      .toast.err { border-color: rgba(225, 29, 46, 0.5); border-left-color: var(--r6-red); background: #1d1013; color: #ffc4ca; }
+
+      .divider { height: 1px; background: var(--line); }
+
+      .muted { color: var(--muted); font-size: 0.82rem; }
+
+      /* --- Responsive --- */
+      @media (max-width: 940px) {
+        .shell { grid-template-columns: 1fr; }
+        .sidebar { position: static; height: auto; flex-direction: column; }
+        .nav { flex-direction: row; flex-wrap: wrap; }
+        .nav-label { display: none; }
+        .side-foot { flex-direction: row; justify-content: space-between; margin-top: 10px; }
+        .content { padding: 20px 16px 32px; }
+        .chat { height: auto; }
+        .chat-log { max-height: 55vh; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        * { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="update-banner" id="updateBanner" role="status" hidden>
+      <span id="updateText">Version disponible</span>
+      <div class="update-actions">
+        <button class="btn btn-primary btn-sm" id="updateInstall" type="button">Installer</button>
+        <button class="btn btn-ghost btn-sm" id="updateLater" type="button">Plus tard</button>
+      </div>
+    </div>
+    <div class="shell">
+      <!-- ================= SIDEBAR ================= -->
+      <aside class="sidebar">
+        <div class="logo">
+          <strong>SIEGE <span>TACTICS</span></strong>
+          <em>Hub méta R6</em>
+        </div>
+
+        <nav class="nav" id="nav">
+          <div class="nav-label">Méta compétitive</div>
+          <button class="nav-item is-active" data-view="agents" type="button">Agents du moment</button>
+          <button class="nav-item" data-view="maps" type="button">Méta par carte</button>
+          <button class="nav-item" data-view="stats" type="button">Stats &amp; News R6</button>
+          <button class="nav-item" data-view="chat" type="button">Assistant IA tactique</button>
+          <div class="nav-label">Système</div>
+          <button class="nav-item" data-view="config" type="button">Connexion IA</button>
+        </nav>
+
+        <div class="side-foot">
+          <span><span class="dot-state" id="aiDot" data-on="0"></span><span id="aiState">IA non connectée</span></span>
+          <button class="update-status" id="updateStatus" type="button" title="Vérifier les mises à jour">
+            <span class="dot-state" id="updateDot"></span><span id="updateState">v1.0.1</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- ================= CONTENU ================= -->
+      <main class="content">
+        <!-- ---------- AGENTS ---------- -->
+        <section class="view is-active" id="view-agents">
+          <div class="view-head">
+            <div>
+              <h1>Agents du moment</h1>
+              <p class="sub">
+                Rôles, synergies, forces et faiblesses, picks &amp; bans populaires. Données qualitatives
+                (aucun chiffre officiel de win delta / pick rate n'est inventé ici).
+              </p>
+            </div>
+            <div class="segmented" id="agentSide">
+              <button class="seg is-active" data-side="all" type="button">Tous</button>
+              <button class="seg" data-side="attack" type="button">Attaque</button>
+              <button class="seg" data-side="defense" type="button">Défense</button>
+            </div>
+          </div>
+
+          <input class="input" id="agentSearch" type="search" placeholder="Rechercher un agent, un rôle, une synergie…" />
+          <div class="grid cards" id="agentGrid"></div>
+        </section>
+
+        <!-- ---------- MAPS ---------- -->
+        <section class="view" id="view-maps">
+          <div class="view-head">
+            <div>
+              <h1>Méta par carte</h1>
+              <p class="sub">
+                Stratégies par site, lignes clés, verticalité, rotations et bans fréquents selon la
+                rotation compétitive.
+              </p>
+            </div>
+            <span class="badge">Lecture seule · v1</span>
+          </div>
+          <div class="grid" id="mapList"></div>
+        </section>
+
+        <!-- ---------- STATS / NEWS ---------- -->
+        <section class="view" id="view-stats">
+          <div class="view-head">
+            <div>
+              <h1>Stats, techniques &amp; news R6</h1>
+              <p class="sub">
+                Concepts tactiques fondamentaux et veille. La veille est générée par ton modèle IA :
+                elle doit toujours être recoupée avec les sources officielles.
+              </p>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h2>Concepts tactiques</h2></div>
+            <div class="grid two" id="techList"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Sources officielles à recouper</h2>
+            </div>
+            <div class="sources" id="sourceList"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Veille assistée par IA</h2>
+              <button class="btn btn-sm" id="newsBtn" type="button">Générer une veille</button>
+            </div>
+            <p class="muted" id="newsHint">
+              Sans accès web, l'IA ne peut pas garantir la fraîcheur d'une info : le résultat est une
+              synthèse à vérifier sur les notes de patch officielles.
+            </p>
+            <div class="news-output" id="newsOutput" hidden></div>
+          </div>
+        </section>
+
+        <!-- ---------- CHAT ---------- -->
+        <section class="view" id="view-chat">
+          <div class="view-head">
+            <div>
+              <h1>Assistant IA tactique R6</h1>
+              <p class="sub">
+                Analyse d'agents, de cartes et de strats, reliée au fournisseur et au modèle que tu as
+                enregistrés.
+              </p>
+            </div>
+            <span class="badge" id="chatModel">Aucun modèle actif</span>
+          </div>
+
+          <div class="panel chat">
+            <div class="chat-head">
+              <span class="badge" id="chatProvider">Fournisseur : —</span>
+              <button class="btn btn-ghost" id="chatReset" type="button">Nouvelle conversation</button>
+            </div>
+
+            <div class="chat-log" id="chatLog">
+              <div class="chat-empty" id="chatEmpty">
+                <strong>Assistant prêt quand tu veux</strong>
+                <span>Configure une clé API et un modèle actif dans « Connexion IA ».</span>
+              </div>
+            </div>
+
+            <form class="chat-form" id="chatForm">
+              <textarea id="chatInput" placeholder="Ex. : Comment tenir le site A de Chalet en défense avec une compo sans Mira ?" rows="2"></textarea>
+              <button class="btn btn-primary" id="chatSend" type="submit" disabled>Analyser</button>
+            </form>
+            <p class="field-help" id="chatHint">Le bouton s'active dès qu'un texte est saisi et qu'un modèle est enregistré.</p>
+          </div>
+        </section>
+
+        <!-- ---------- CONFIG IA ---------- -->
+        <section class="view" id="view-config">
+          <div class="view-head">
+            <div>
+              <h1>Connexion IA</h1>
+              <p class="sub">
+                Choisis un fournisseur, teste ta clé sur <strong>tous</strong> ses modèles, puis retiens
+                uniquement ceux qui répondent réellement.
+              </p>
+            </div>
+            <span class="badge" id="configState">Non configuré</span>
+          </div>
+
+          <div class="steps">
+            <!-- Étape 1 -->
+            <div class="step" id="stepProvider">
+              <div class="step-head">
+                <h3>Fournisseur d'API</h3>
+                <a class="badge" id="keyLink" href="#" target="_blank" rel="noopener noreferrer">Obtenir une clé</a>
+              </div>
+              <div class="field">
+                <label for="providerSelect">Fournisseur</label>
+                <select id="providerSelect"></select>
+                <span class="field-help" id="providerHelp">Sélectionne un fournisseur pour commencer.</span>
+              </div>
+            </div>
+
+            <!-- Étape 2 -->
+            <div class="step" id="stepKey">
+              <div class="step-head">
+                <h3>Clé API</h3>
+                <span class="badge" id="keyState">En attente</span>
+              </div>
+              <div class="field">
+                <label for="apiKey">Clé API</label>
+                <form class="input-group" id="keyForm" autocomplete="off">
+                  <input class="input" id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="Colle ta clé API ici" />
+                  <button class="btn btn-sm" id="toggleKey" type="button">Afficher</button>
+                </form>
+                <span class="field-help" id="keyHelp">
+                  La clé reste dans ce navigateur (localStorage) et part uniquement vers le fournisseur choisi.
+                </span>
+              </div>
+              <div class="progress">
+                <div class="actions-row">
+                  <button class="btn btn-primary" id="testKey" type="button" disabled>Tester la clé</button>
+                </div>
+                <div id="testProgress" hidden>
+                  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+                  <div class="progress-meta">
+                    <span id="progressLabel">0 / 0 modèles testés</span>
+                    <span id="progressDetail">Interrogation du catalogue…</span>
+                  </div>
+                </div>
+                <div class="callout" id="testCallout" hidden></div>
+              </div>
+            </div>
+
+            <!-- Étape 3 -->
+            <div class="step is-locked" id="stepModels">
+              <div class="step-head">
+                <h3>Modèles actifs</h3>
+                <span class="badge" id="modelsCount">Aucun test</span>
+              </div>
+              <div class="field">
+                <label for="modelSelect">Modèle à utiliser</label>
+                <select id="modelSelect" disabled>
+                  <option value="">Lance un test de clé…</option>
+                </select>
+                <span class="field-help">
+                  Seuls les modèles ayant répondu avec succès à la requête de test apparaissent ici.
+                </span>
+              </div>
+              <div class="failures-wrap" id="failuresWrap" hidden>
+                <p class="field-help">Modèles indisponibles lors du test :</p>
+                <ul class="failures" id="failures"></ul>
+              </div>
+            </div>
+
+            <!-- Étape 4 -->
+            <div class="step is-locked" id="stepSave">
+              <div class="step-head">
+                <h3>Enregistrement</h3>
+                <span class="badge" id="saveState">Non enregistré</span>
+              </div>
+              <button class="btn btn-block" id="saveConfig" type="button" disabled>Enregistrer les paramètres</button>
+              <p class="field-help" style="margin-top: 8px">
+                Fournisseur, clé et modèle actif sont stockés dans le localStorage de ce navigateur.
+              </p>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    <div class="toast" id="toast" hidden></div>
+
+    <script>
+      /* =====================================================================
+         SIEGE TACTICS — application mono-fichier
+         Sommaire :
+           1. Utilitaires (stockage, DOM, réseau)
+           2. Registre des fournisseurs IA (architecture modulaire)
+           3. Données méta R6 (agents, cartes, techniques, sources)
+           4. Navigation & rendu des vues méta
+           5. Connexion IA : test exhaustif des modèles + enregistrement
+           6. Assistant tactique (chat + system prompt)
+           7. Sauvegarde GitHub (version, mise à jour, publication)
+           8. Amorçage
+         ===================================================================== */
+      (function () {
+        'use strict';
+
+        /* ===================================================================
+           1. UTILITAIRES
+           =================================================================== */
+
+        const VERSION = document.querySelector('meta[name="siege-version"]').content;
+
+        const KEYS = {
+          ai: 'siege.ai',
+          build: 'siege.build',
+          dismissed: 'siege.update.dismissed',
+        };
+
+        const $ = (id) => document.getElementById(id);
+
+        const store = {
+          get(key, fallback) {
+            try {
+              const raw = localStorage.getItem(key);
+              return raw ? JSON.parse(raw) : fallback;
+            } catch {
+              return fallback;
+            }
+          },
+          set(key, value) {
+            try {
+              localStorage.setItem(key, JSON.stringify(value));
+              return true;
+            } catch {
+              return false;
+            }
+          },
+          remove(key) {
+            try {
+              localStorage.removeItem(key);
+            } catch {
+              /* stockage indisponible */
+            }
+          },
+        };
+
+        function escapeHtml(value) {
+          return String(value == null ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+        }
+
+        function toast(message, isError) {
+          const el = $('toast');
+          el.textContent = message;
+          el.classList.toggle('err', Boolean(isError));
+          el.hidden = false;
+          clearTimeout(toast.timer);
+          toast.timer = setTimeout(() => {
+            el.hidden = true;
+          }, 4200);
+        }
+
+        /** fetch JSON avec message d'erreur exploitable (statut + corps tronqué). */
+        async function fetchJson(url, options) {
+          const response = await fetch(url, options);
+          const text = await response.text();
+          let data = null;
+          try {
+            data = text ? JSON.parse(text) : null;
+          } catch {
+            data = null;
+          }
+          if (!response.ok) {
+            const detail = (data && (data.error?.message || data.message || data.error)) || text.slice(0, 160);
+            const error = new Error(`${response.status} ${response.statusText}${detail ? ' — ' + detail : ''}`);
+            error.status = response.status;
+            throw error;
+          }
+          return data;
+        }
+
+        /** Exécute une tâche avec timeout (et donc annulation propre de la requête). */
+        async function withTimeout(task, ms, label) {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), ms);
+          try {
+            return await task(controller.signal);
+          } catch (error) {
+            if (error.name === 'AbortError') {
+              throw new Error(`délai dépassé (${Math.round(ms / 1000)} s${label ? ', ' + label : ''})`);
+            }
+            throw error;
+          } finally {
+            clearTimeout(timer);
+          }
+        }
+
+        /** File d'attente simple pour limiter la concurrence des tests. */
+        async function pool(items, concurrency, worker) {
+          let index = 0;
+          const runners = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
+            while (index < items.length) {
+              const current = index;
+              index += 1;
+              await worker(items[current], current);
+            }
+          });
+          await Promise.all(runners);
+        }
+
+        /* ===================================================================
+           2. REGISTRE DES FOURNISSEURS IA
+           Chaque fournisseur expose : id, label, keyHint, docs, listModels(key),
+           test({key, model}), chat({key, model, system, messages}).
+           → ajouter un fournisseur = ajouter une entrée ici, rien d'autre.
+           =================================================================== */
+
+        const TEST_PROMPT = 'Réponds uniquement: OK';
+        const TEST_TIMEOUT = 15000;
+        const TEST_CONCURRENCY = 4;
+
+        /** Fabrique un fournisseur compatible OpenAI (chat/completions + /models). */
+        function openAICompatible({ id, label, baseUrl, keyHint, docs, extraHeaders }) {
+          const base = baseUrl.replace(/\/+$/, '');
+          const headers = (key) =>
+            Object.assign(
+              { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+              extraHeaders ? extraHeaders(key) : {},
+            );
+
+          return {
+            id,
+            label,
+            keyHint,
+            docs,
+            async listModels(key, signal) {
+              const data = await fetchJson(`${base}/models`, { headers: headers(key), signal });
+              const models = (data && data.data) || [];
+              return models
+                .map((model) => ({ id: model.id, label: model.id }))
+                .sort((a, b) => a.id.localeCompare(b.id));
+            },
+            async test({ key, model, signal }) {
+              const data = await fetchJson(`${base}/chat/completions`, {
+                method: 'POST',
+                headers: headers(key),
+                signal,
+                body: JSON.stringify({
+                  model: model.id,
+                  messages: [{ role: 'user', content: TEST_PROMPT }],
+                  max_tokens: 8,
+                  temperature: 0,
+                }),
+              });
+              const content = data?.choices?.[0]?.message?.content;
+              if (typeof content !== 'string' && !Array.isArray(content)) {
+                throw new Error('réponse sans contenu texte');
+              }
+              return Array.isArray(content) ? content.map((part) => part.text || '').join('') : content;
+            },
+            async chat({ key, model, system, messages, signal }) {
+              const data = await fetchJson(`${base}/chat/completions`, {
+                method: 'POST',
+                headers: headers(key),
+                signal,
+                body: JSON.stringify({
+                  model: model.id,
+                  temperature: 0.3,
+                  messages: [{ role: 'system', content: system }].concat(messages),
+                }),
+              });
+              const content = data?.choices?.[0]?.message?.content;
+              if (!content) throw new Error('réponse vide du modèle');
+              return content;
+            },
+          };
+        }
+
+        const PROVIDERS = [
+          {
+            id: 'gemini',
+            label: 'Google AI Studio (Gemini)',
+            keyHint: 'AIza…',
+            docs: 'https://aistudio.google.com/apikey',
+            async listModels(key, signal) {
+              const models = [];
+              let pageToken = '';
+              do {
+                const url =
+                  'https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000' +
+                  (pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : '');
+                const data = await fetchJson(url, { headers: { 'x-goog-api-key': key }, signal });
+                for (const model of data.models || []) {
+                  const methods = model.supportedGenerationMethods || [];
+                  if (!methods.includes('generateContent')) continue;
+                  models.push({ id: String(model.name).replace(/^models\//, ''), label: model.displayName || model.name });
+                }
+                pageToken = data.nextPageToken || '';
+              } while (pageToken);
+              return models.sort((a, b) => a.id.localeCompare(b.id));
+            },
+            async test({ key, model, signal }) {
+              const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model.id)}:generateContent`;
+              const data = await fetchJson(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+                signal,
+                body: JSON.stringify({
+                  contents: [{ role: 'user', parts: [{ text: TEST_PROMPT }] }],
+                  generationConfig: { maxOutputTokens: 16, temperature: 0 },
+                }),
+              });
+              const text = data?.candidates?.[0]?.content?.parts?.map((part) => part.text || '').join('') || '';
+              if (!text) throw new Error('réponse sans contenu texte');
+              return text;
+            },
+            async chat({ key, model, system, messages, signal }) {
+              const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model.id)}:generateContent`;
+              const data = await fetchJson(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+                signal,
+                body: JSON.stringify({
+                  systemInstruction: { parts: [{ text: system }] },
+                  contents: messages.map((message) => ({
+                    role: message.role === 'assistant' ? 'model' : 'user',
+                    parts: [{ text: message.content }],
+                  })),
+                  generationConfig: { temperature: 0.4, maxOutputTokens: 2048 },
+                }),
+              });
+              const text = data?.candidates?.[0]?.content?.parts?.map((part) => part.text || '').join('') || '';
+              if (!text) throw new Error('réponse vide du modèle');
+              return text;
+            },
+          },
+          {
+            id: 'anthropic',
+            label: 'Anthropic (Claude)',
+            keyHint: 'sk-ant-…',
+            docs: 'https://console.anthropic.com/settings/keys',
+            async listModels(key, signal) {
+              const data = await fetchJson('https://api.anthropic.com/v1/models?limit=1000', {
+                headers: {
+                  'x-api-key': key,
+                  'anthropic-version': '2023-06-01',
+                  // Autorise l'appel direct depuis le navigateur.
+                  'anthropic-dangerous-direct-browser-access': 'true',
+                },
+                signal,
+              });
+              return (data.data || [])
+                .map((model) => ({ id: model.id, label: model.display_name || model.id }))
+                .sort((a, b) => a.id.localeCompare(b.id));
+            },
+            async test({ key, model, signal }) {
+              const data = await fetchJson('https://api.anthropic.com/v1/messages', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'x-api-key': key,
+                  'anthropic-version': '2023-06-01',
+                  'anthropic-dangerous-direct-browser-access': 'true',
+                },
+                signal,
+                body: JSON.stringify({
+                  model: model.id,
+                  max_tokens: 8,
+                  messages: [{ role: 'user', content: TEST_PROMPT }],
+                }),
+              });
+              const text = (data.content || []).map((part) => part.text || '').join('');
+              if (!text) throw new Error('réponse sans contenu texte');
+              return text;
+            },
+            async chat({ key, model, system, messages, signal }) {
+              const data = await fetchJson('https://api.anthropic.com/v1/messages', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'x-api-key': key,
+                  'anthropic-version': '2023-06-01',
+                  'anthropic-dangerous-direct-browser-access': 'true',
+                },
+                signal,
+                body: JSON.stringify({ model: model.id, max_tokens: 2048, system, messages }),
+              });
+              const text = (data.content || []).map((part) => part.text || '').join('');
+              if (!text) throw new Error('réponse vide du modèle');
+              return text;
+            },
+          },
+          openAICompatible({
+            id: 'openai',
+            label: 'OpenAI',
+            baseUrl: 'https://api.openai.com/v1',
+            keyHint: 'sk-…',
+            docs: 'https://platform.openai.com/api-keys',
+          }),
+          openAICompatible({
+            id: 'xai',
+            label: 'xAI (Grok)',
+            baseUrl: 'https://api.x.ai/v1',
+            keyHint: 'xai-…',
+            docs: 'https://console.x.ai',
+          }),
+          openAICompatible({
+            id: 'groq',
+            label: 'Groq',
+            baseUrl: 'https://api.groq.com/openai/v1',
+            keyHint: 'gsk_…',
+            docs: 'https://console.groq.com/keys',
+          }),
+          openAICompatible({
+            id: 'openrouter',
+            label: 'OpenRouter',
+            baseUrl: 'https://openrouter.ai/api/v1',
+            keyHint: 'sk-or-…',
+            docs: 'https://openrouter.ai/keys',
+            extraHeaders: () => ({ 'HTTP-Referer': location.origin, 'X-Title': 'Siege Tactics' }),
+          }),
+          openAICompatible({
+            id: 'mistral',
+            label: 'Mistral AI',
+            baseUrl: 'https://api.mistral.ai/v1',
+            keyHint: 'clé Mistral',
+            docs: 'https://console.mistral.ai/api-keys',
+          }),
+          openAICompatible({
+            id: 'deepseek',
+            label: 'DeepSeek',
+            baseUrl: 'https://api.deepseek.com/v1',
+            keyHint: 'sk-…',
+            docs: 'https://platform.deepseek.com/api_keys',
+          }),
+        ];
+
+        const providerById = (id) => PROVIDERS.find((provider) => provider.id === id) || null;
+
+        /* ===================================================================
+           3. DONNÉES MÉTA R6
+           Contenu qualitatif et volontairement sans chiffres officiels inventés
+           (win delta, pick rate, ban rate) : ces valeurs changent chaque saison
+           et doivent venir des Designer's Notes.
+           =================================================================== */
+
+        const AGENTS = [
+          /* --- Attaquants --- */
+          { name: 'Ash', org: 'FBI SWAT', side: 'attack', roles: ['Entrée', 'Déblaiement'], up: 'Très rapide, casse les angles et ouvre des lignes par le haut', down: 'Peu d’utilité d’équipe, dépend du premier duel', syn: 'Finka, Zofia, Thermite', counter: 'Frost, Lesion, cams de Valkyrie' },
+          { name: 'Sledge', org: 'SAS', side: 'attack', roles: ['Soft breach', 'Verticalité'], up: 'Ouvre planchers et murs mous sans se exposer, excellent en vertical play', down: 'Silencieux mais lent, pas de hard breach', syn: 'Buck, Lion, Thatcher', counter: 'Kapkan, Maestro, cams d’Oryx' },
+          { name: 'Thermite', org: 'FBI SWAT', side: 'attack', roles: ['Hard breach', 'Support'], up: 'Ouvre de grandes surfaces renforcées, indispensable sur sites sans alternative', down: 'Lent, gadget ciblable pendant la pose', syn: 'Thatcher, Kali, Ace', counter: 'Bandit, Kaid, Mute' },
+          { name: 'Thatcher', org: 'SAS', side: 'attack', roles: ['Anti-gadget', 'Support'], up: 'Neutralise les gadgets de denial avant la brèche', down: 'Utilité limitée quand la défense n’a pas de hard denial', syn: 'Thermite, Hibana, Ace', counter: 'Mute (jammers), Maestro' },
+          { name: 'Twitch', org: 'GIGN', side: 'attack', roles: ['Recon', 'Anti-gadget'], up: 'Détruit les gadgets à distance, très forte en début de manche', down: 'Drone fragile, présence humaine réduite', syn: 'Thermite, Ace, Montagne', counter: 'Mute, Mozzie, Maestro' },
+          { name: 'Montagne', org: 'GIGN', side: 'attack', roles: ['Bouclier', 'Info'], up: 'Crée de l’espace et donne de l’info sans exposer le corps', down: 'Peu létal seul, vulnérable aux flancs', syn: 'Twitch, Dokkaebi, Lion', counter: 'Caveira, Smoke, impacts' },
+          { name: 'Hibana', org: 'SAT', side: 'attack', roles: ['Hard breach', 'Entrée'], up: 'Ouvre à distance, plusieurs charges, excellente en solo queue', down: 'Brèche étroite, doit souvent passer en premier', syn: 'Thatcher, Finka, Nomad', counter: 'Kaid, Bandit, Wamai' },
+          { name: 'Buck', org: 'JTF2', side: 'attack', roles: ['Soft breach', 'Verticalité'], up: 'Ouvre plafonds et planchers instantanément, très bon en vertical', down: 'Recul important, peu d’outils anti-gadget', syn: 'Sledge, Lion, Nomad', counter: 'Kapkan, Lesion, cams' },
+          { name: 'Zofia', org: 'GROM', side: 'attack', roles: ['Entrée', 'Anti-gadget'], up: 'Stun + impacts, très polyvalente en prise d’angle', down: 'Deux gadgets limités, pas de hard breach', syn: 'Ash, Finka, Thermite', counter: 'Jäger (ADS), Wamai' },
+          { name: 'Ace', org: 'NIGHTHAVEN', side: 'attack', roles: ['Hard breach', 'Support'], up: 'Hard breach à distance, très fiable en solo, ouvre vite', down: 'Charges partielles, sensible au denial actif', syn: 'Thatcher, Twitch, Nomad', counter: 'Bandit, Kaid, Mute' },
+          { name: 'Maverick', org: 'GSG 9', side: 'attack', roles: ['Hard breach', 'Angle'], up: 'Ouvre des lignes même sur murs doublement renforcés', down: 'Brèches étroites, exige de la précision', syn: 'Thermite, Dokkaebi, Lion', counter: 'Kaid, Maestro, cams' },
+          { name: 'Nomad', org: 'GIGR', side: 'attack', roles: ['Flank watch', 'Denial'], up: 'Sécurise les flancs et coupe les rotations', down: 'Peu de puissance de feu, gadgets limités', syn: 'Thermite, Ace, Montagne', counter: 'Maestro, Solis' },
+          { name: 'Dokkaebi', org: '707th SMB', side: 'attack', roles: ['Info', 'Roam clear'], up: 'Révèle les défenseurs et coupe les cams, excellente pour roam clear', down: 'Fragile, valeur dépendante de l’info', syn: 'Lion, Montagne, Maverick', counter: 'Mute, Solis, Vigil' },
+          { name: 'Lion', org: 'GIGN', side: 'attack', roles: ['Info', 'Contrôle'], up: 'Onde globale qui fige les rotations et sécurise l’execute', down: 'Facilement contourné par un défenseur immobile', syn: 'Dokkaebi, Thermite, Montagne', counter: 'Mute, Vigil' },
+          { name: 'Finka', org: 'CBRN', side: 'attack', roles: ['Support', 'Boost'], up: 'Boost global, soigne et accélère les reprises d’angle', down: 'Peut aider la défense, soin limité', syn: 'Ash, Zofia, Buck', counter: 'Lesion (gu), Caveira' },
+          { name: 'Amaru', org: 'APCA', side: 'attack', roles: ['Entrée', 'Verticalité'], up: 'Entre par les fenêtres hautes et surprend les setups', down: 'Très risquée si le point d’entrée est tenu', syn: 'Finka, Montagne, Zofia', counter: 'Frost, Kapkan, cams' },
+          { name: 'Flores', org: 'GARRA', side: 'attack', roles: ['Anti-gadget', 'Déblaiement'], up: 'Détruit à distance les gadgets et les shields', down: 'Deux drones seulement, contrôle limité', syn: 'Thatcher, Ace, Twitch', counter: 'Mute, Mozzie, Jäger' },
+          { name: 'Osa', org: 'NIGHTHAVEN', side: 'attack', roles: ['Bouclier', 'Info'], up: 'Pare-balles transparent, très bon pour prendre un angle tenu', down: 'Immobile et ciblable sur les flancs', syn: 'Dokkaebi, Thermite, Lion', counter: 'Caveira, impacts, Smoke' },
+          { name: 'Ram', org: 'SIERRA', side: 'attack', roles: ['Déblaiement', 'Verticalité'], up: 'Détruit planchers et murs mous à grande échelle', down: 'Longue mise en place, bruyante', syn: 'Lion, Dokkaebi, Thatcher', counter: 'Kapkan, Lesion, cams' },
+          { name: 'Deimos', org: 'NIGHTHAVEN', side: 'attack', roles: ['Traque', 'Entrée'], up: 'Traque un défenseur en continu et facilite le roam clear', down: 'Révèle sa position, jeu de duel imposé', syn: 'Dokkaebi, Lion, Nomad', counter: 'Vigil, Solis, Caveira' },
+
+          /* --- Défenseurs --- */
+          { name: 'Smoke', org: 'SAS', side: 'defense', roles: ['Denial', 'Retake'], up: 'Blocage d’accès et dégâts de zone pour tenir les dernières secondes', down: 'Doit rester en vie pour rendre ses grenades', syn: 'Mute, Castle, Mira', counter: 'Thatcher, Twitch, Flores' },
+          { name: 'Mute', org: 'SAS', side: 'defense', roles: ['Anti-gadget', 'Anchor'], up: 'Coupe drones et gadgets, ralentit énormément l’attaque', down: 'Couverture limitée à des zones précises', syn: 'Bandit, Mira, Castle', counter: 'Thatcher, Twitch, Flores' },
+          { name: 'Castle', org: 'FBI SWAT', side: 'defense', roles: ['Denial', 'Anchor'], up: 'Barricades pare-balles qui forcent les utilitaires', down: 'Peut bloquer les rotations des défenseurs', syn: 'Mute, Smoke, Valkyrie', counter: 'Sledge, Buck, Ash' },
+          { name: 'Pulse', org: 'FBI SWAT', side: 'defense', roles: ['Info', 'Roam'], up: 'Détecte à travers les murs, parfait pour les duels verticaux', down: 'Très fragile sans couvert ni info d’équipe', syn: 'Caveira, Valkyrie, Smoke', counter: 'Dokkaebi, Lion, Deimos' },
+          { name: 'Doc', org: 'GIGN', side: 'defense', roles: ['Support', 'Anchor'], up: 'Soigne et relève à distance, rallonge les duels', down: 'Aucun outil de denial pur', syn: 'Rook, Mira, Smoke', counter: 'Dokkaebi, Twitch' },
+          { name: 'Rook', org: 'GIGN', side: 'defense', roles: ['Support', 'Anchor'], up: 'Armures pour toute l’équipe, valeur constante même mort', down: 'Impact direct faible hors duels', syn: 'Doc, Smoke, Mira', counter: 'Ash, Buck' },
+          { name: 'Kapkan', org: 'Spetsnaz', side: 'defense', roles: ['Anti-push', 'Roam'], up: 'Pièges invisibles qui coûtent du temps et de la vie', down: 'Contournable par une équipe qui drone', syn: 'Lesion, Frost, Maestro', counter: 'IQ, Twitch, Sledge' },
+          { name: 'Jäger', org: 'GSG 9', side: 'defense', roles: ['Anti-gadget', 'Roam'], up: 'Détruit les projectiles, protège les setups de gadget', down: 'Doit être placé tôt, déplacement coûteux', syn: 'Mira, Valkyrie, Wamai', counter: 'Thatcher, Zofia, Ace' },
+          { name: 'Bandit', org: 'GSG 9', side: 'defense', roles: ['Hard denial', 'Roam'], up: 'Tricking électrique, empêche les hard breach en rythme', down: 'Danger de l’électrocution de gadgets alliés', syn: 'Mute, Kaid, Mira', counter: 'Thatcher, Kali, Maverick' },
+          { name: 'Frost', org: 'JTF2', side: 'defense', roles: ['Anti-push', 'Anchor'], up: 'Pièges qui immobilisent et tuent en fin de manche', down: 'Très visible pour une équipe attentive', syn: 'Lesion, Smoke, Castle', counter: 'IQ, Twitch, Buck' },
+          { name: 'Valkyrie', org: 'Navy SEAL', side: 'defense', roles: ['Info', 'Retake'], up: 'Caméras extérieures qui portent l’info et les retakes', down: 'Caméras destructibles, dépend de la communication', syn: 'Pulse, Doc, Smoke', counter: 'Dokkaebi, Twitch, IQ' },
+          { name: 'Caveira', org: 'BOPE', side: 'defense', roles: ['Roam', 'Info'], up: 'Interrogation qui casse une attaque mal coordonnée', down: 'Très dépendante du silence et du timing', syn: 'Pulse, Vigil, Lesion', counter: 'Dokkaebi, Lion, Nomad' },
+          { name: 'Mira', org: 'GARRA', side: 'defense', roles: ['Anchor', 'Info'], up: 'Miradors qui changent complètement la lecture d’un site', down: 'Le mur doit être préparé, destructible', syn: 'Jäger, Smoke, Bandit', counter: 'Twitch, Flores, Sledge' },
+          { name: 'Lesion', org: 'JTF2', side: 'defense', roles: ['Anti-push', 'Info'], up: 'Mines qui ralentissent, révèlent et punissent les pushes rapides', down: 'Montée en puissance lente', syn: 'Kapkan, Frost, Smoke', counter: 'Flores, Twitch' },
+          { name: 'Vigil', org: '707th SMB', side: 'defense', roles: ['Roam', 'Info'], up: 'Invisible aux drones, ennemi des roam clears trop lents', down: 'Aucune utilité d’équipe directe', syn: 'Pulse, Caveira, Valkyrie', counter: 'Dokkaebi, Lion, Deimos' },
+          { name: 'Maestro', org: 'GARRA', side: 'defense', roles: ['Info', 'Anti-gadget'], up: 'Caméras létales qui contrent les utilitaires mous', down: 'Caméras aveuglables, lentes à repositionner', syn: 'Kapkan, Mira, Wamai', counter: 'Thatcher, Twitch, Flores' },
+          { name: 'Kaid', org: 'GIGR', side: 'defense', roles: ['Hard denial', 'Anchor'], up: 'Électrocution à distance sur plusieurs murs', down: 'Un seul clou, ciblable', syn: 'Bandit, Mira, Smoke', counter: 'Thatcher, Kali, Twitch' },
+          { name: 'Mozzie', org: 'SASR', side: 'defense', roles: ['Anti-drone', 'Info'], up: 'Capture les drones et rend l’info offensive', down: 'Dépend du nombre de drones adverses', syn: 'Valkyrie, Mute, Pulse', counter: 'Twitch, Flores' },
+          { name: 'Wamai', org: 'NIGHTHAVEN', side: 'defense', roles: ['Anti-gadget', 'Anchor'], up: 'Aspire et redirige grenades et projectiles', down: 'Neutralisation passive, placement exigeant', syn: 'Jäger, Maestro, Mira', counter: 'Thatcher, Twitch' },
+          { name: 'Aruni', org: 'SIERRA', side: 'defense', roles: ['Denial', 'Info'], up: 'Portes laser qui coupent les entrées et signalent les passages', down: 'Contournable par les fenêtres et la verticalité', syn: 'Castle, Smoke, Maestro', counter: 'Thatcher, Twitch, Sledge' },
+          { name: 'Azami', org: 'NIGHTHAVEN', side: 'defense', roles: ['Denial', 'Angle'], up: 'Kiba barriers qui créent des demi-murs instantanés', down: 'Ressources limitées, destructibles', syn: 'Mira, Maestro, Smoke', counter: 'Sledge, Buck, Ash' },
+          { name: 'Solis', org: 'AFEAU', side: 'defense', roles: ['Info', 'Roam'], up: 'Détection des gadgets adverses en temps réel', down: 'Aucune protection directe en duel', syn: 'Pulse, Vigil, Valkyrie', counter: 'Thatcher, Twitch' },
+          { name: 'Tubarão', org: 'NIGHTHAVEN', side: 'defense', roles: ['Anti-gadget', 'Denial'], up: 'Gèle les gadgets et coupe momentanément un push', down: 'Zones limitées, recharge lente', syn: 'Mira, Jäger, Maestro', counter: 'Thatcher, Flores, Twitch' },
+        ];
+
+        const MAPS = [
+          {
+            name: 'Bank',
+            sites: [
+              { site: 'Coffre-fort / Open Area', keys: 'Contrôle de l’Open Area et de l’escalier principal ; le coffre se joue sur les portes et la verticalité du dessus.', vertical: 'Plancher de l’Open Area : trous contrôlés pour nettoyer le coffre.', rotations: 'Escalier principal ↔ couloir du coffre ; éviter les rotations longues visibles.', bans: 'Thermite, Thatcher, Ace en attaque ; Mira, Bandit en défense.' },
+              { site: 'Salle des serveurs / Archives', keys: 'Tenir les deux portes et la fenêtre d’Archives ; la défense gagne en retardant l’entrée.', vertical: 'Verticalité forte depuis le dessus : le plancher est une ligne de duel.', rotations: 'Serveurs ↔ Archives par le couloir intérieur, jamais par l’extérieur.', bans: 'Sledge, Buck, Dokkaebi ; Kaid, Maestro, Mute.' },
+            ],
+          },
+          {
+            name: 'Border',
+            sites: [
+              { site: 'Atelier / Douane', keys: 'Fenêtres et porte de Douane : la défense doit tenir deux angles simultanément.', vertical: 'Verticalité limitée, jeu surtout horizontal et de couloir.', rotations: 'Atelier ↔ Douane via le couloir central, avec un roam de soutien.', bans: 'Buck, Sledge, Nomad ; Castle, Kapkan, Mira.' },
+              { site: 'Salle des archives / Bureau', keys: 'Archives se joue sur les murs renforcés et le couloir ; le bureau sert de retake.', vertical: 'Peu de verticalité, beaucoup de pré-positionnement.', rotations: 'Archives ↔ Bureau par la coursive intérieure.', bans: 'Thermite, Thatcher, Ace ; Bandit, Kaid, Mute.' },
+            ],
+          },
+          {
+            name: 'Chalet',
+            sites: [
+              { site: 'Cave / Cuisine', keys: 'Deux sites très fermés : la défense mise sur le denial et les retakes courts.', vertical: 'Cave isolée, verticalité faible ; la cuisine se tient par les portes.', rotations: 'Cave ↔ Cuisine par l’escalier intérieur uniquement.', bans: 'Thermite, Ace, Thatcher ; Bandit, Kaid, Smoke.' },
+              { site: 'Salle à manger / Bar', keys: 'Fenêtres et balcon : la prise d’angle se joue tôt.', vertical: 'Bar avec plancher exposé depuis l’étage.', rotations: 'Bar ↔ Salle à manger par le couloir, avec un roam au balcon.', bans: 'Buck, Sledge, Nomad ; Mira, Jäger, Valkyrie.' },
+              { site: 'Chambre principale / Bureau', keys: 'Site étage : contrôle du balcon et de l’escalier principal.', vertical: 'Verticalité depuis le toit et les fenêtres hautes.', rotations: 'Chambre ↔ Bureau par le palier, jamais par les fenêtres.', bans: 'Amaru, Buck, Dokkaebi ; Castle, Frost, Maestro.' },
+            ],
+          },
+          {
+            name: 'Clubhouse',
+            sites: [
+              { site: 'CCTV / Argentique', keys: 'La défense doit tenir le couloir et la fenêtre d’Argentique ; CCTV se joue en retake.', vertical: 'Verticalité forte sur CCTV depuis l’étage.', rotations: 'CCTV ↔ Argentique par le couloir central.', bans: 'Thermite, Thatcher, Sledge ; Mira, Bandit, Kaid.' },
+              { site: 'Bar / Salle de danse', keys: 'Deux accès principaux : la défense doit couper la fenêtre et la porte.', vertical: 'Plancher du bar exposé depuis le dessus.', rotations: 'Bar ↔ Danse par la coursive ; position de roam au bar.', bans: 'Buck, Ace, Nomad ; Castle, Smoke, Valkyrie.' },
+            ],
+          },
+          {
+            name: 'Coastline',
+            sites: [
+              { site: 'Hookah / Billard', keys: 'Site ouvert : la défense doit gagner les duels d’angle et retarder l’execute.', vertical: 'Verticalité moyenne, surtout par les fenêtres hautes.', rotations: 'Hookah ↔ Billard par la terrasse intérieure.', bans: 'Buck, Sledge, Nomad ; Mira, Jäger, Maestro.' },
+              { site: 'Cuisine / Salle de service', keys: 'Fenêtres nombreuses : la défense coupe les lignes extérieures.', vertical: 'Peu de verticalité, beaucoup de fenêtres.', rotations: 'Cuisine ↔ Service par le couloir arrière.', bans: 'Ash, Zofia, Dokkaebi ; Castle, Kapkan, Frost.' },
+            ],
+          },
+          {
+            name: 'Consulate',
+            sites: [
+              { site: 'Bureau du consul / Salon', keys: 'Jeu de fenêtres et de couloirs : la défense doit fermer les lignes longues.', vertical: 'Verticalité limitée, beaucoup de pré-placement.', rotations: 'Consul ↔ Salon par le couloir intérieur.', bans: 'Buck, Sledge, Nomad ; Mira, Bandit, Mute.' },
+              { site: 'Garage / Salle de serveurs', keys: 'Garage très exposé : denial et retake rapides.', vertical: 'Garage avec plafond exposé depuis l’étage.', rotations: 'Garage ↔ Serveurs par la cage d’escalier.', bans: 'Thermite, Ace, Thatcher ; Kaid, Bandit, Smoke.' },
+            ],
+          },
+          {
+            name: 'Kafe Dostoyevsky',
+            sites: [
+              { site: 'Cuisine / Salle de lecture', keys: 'Deux sites proches : la défense se concentre sur le couloir et les fenêtres.', vertical: 'Verticalité depuis le dessus sur la salle de lecture.', rotations: 'Cuisine ↔ Lecture par le couloir, avec un roam en salle de jeux.', bans: 'Buck, Sledge, Dokkaebi ; Mira, Valkyrie, Jäger.' },
+              { site: 'Bar / Salle de jeux', keys: 'Bar ouvert avec balcon : tenir les fenêtres est prioritaire.', vertical: 'Plancher du bar exposé, verticalité décisive.', rotations: 'Bar ↔ Jeux par l’escalier ; éviter les rotations extérieures.', bans: 'Thermite, Nomad, Ace ; Castle, Smoke, Maestro.' },
+            ],
+          },
+          {
+            name: 'Oregon',
+            sites: [
+              { site: 'Dortoir / Enfance', keys: 'Deux sites superposés en partie : la défense joue la verticalité et les retakes.', vertical: 'Site étage avec plancher exposé sur le hall.', rotations: 'Dortoir ↔ Enfance par le couloir ; le hall est la vraie charnière.', bans: 'Buck, Sledge, Thatcher ; Mira, Bandit, Jäger.' },
+              { site: 'Cave / Salle de réunion', keys: 'Cave très fermée, la défense mise sur le denial de porte.', vertical: 'Verticalité faible, jeu de couloir et de gadget.', rotations: 'Cave ↔ Réunion par l’escalier intérieur uniquement.', bans: 'Thermite, Ace, Flores ; Kaid, Smoke, Castle.' },
+            ],
+          },
+          {
+            name: 'Villa',
+            sites: [
+              { site: 'Étude / Salle de trophées', keys: 'Balcon et fenêtres : la défense doit couper les lignes hautes.', vertical: 'Verticalité importante depuis le toit.', rotations: 'Étude ↔ Trophées par la coursive intérieure.', bans: 'Buck, Amaru, Nomad ; Mira, Jäger, Valkyrie.' },
+              { site: 'Cuisine / Salle à manger', keys: 'Site rez avec beaucoup d’ouvertures : denial et retake.', vertical: 'Peu de verticalité, beaucoup de fenêtres.', rotations: 'Cuisine ↔ Salle à manger par le couloir.', bans: 'Sledge, Ash, Zofia ; Castle, Kapkan, Maestro.' },
+            ],
+          },
+          {
+            name: 'Nighthaven Labs',
+            sites: [
+              { site: 'Laboratoire / Salle des machines', keys: 'Site très ouvert : la défense doit gagner l’info et bloquer les lignes longues.', vertical: 'Verticalité moyenne, plusieurs niveaux partiels.', rotations: 'Labo ↔ Machines par le couloir central, avec roam en hauteur.', bans: 'Dokkaebi, Lion, Buck ; Maestro, Valkyrie, Solis.' },
+              { site: 'Réception / Salle de commandement', keys: 'Deux accès principaux et une mezzanine : tenir le haut.', vertical: 'Mezzanine décisive sur la réception.', rotations: 'Réception ↔ Commandement par l’escalier intérieur.', bans: 'Thatcher, Ace, Nomad ; Kaid, Mute, Smoke.' },
+            ],
+          },
+          {
+            name: 'Skyscraper',
+            sites: [
+              { site: 'Théâtre / Salon de thé', keys: 'Fenêtres et couloirs étroits : la défense tient les angles courts.', vertical: 'Verticalité limitée, jeu serré de couloir.', rotations: 'Théâtre ↔ Salon par le couloir arrière.', bans: 'Buck, Sledge, Dokkaebi ; Castle, Lesion, Mira.' },
+              { site: 'Chambre forte / Bureau', keys: 'Deux entrées et une fenêtre haute : denial et retake.', vertical: 'Verticalité depuis le toit sur la chambre forte.', rotations: 'Chambre forte ↔ Bureau par la coursive.', bans: 'Thermite, Ace, Thatcher ; Bandit, Kaid, Maestro.' },
+            ],
+          },
+        ];
+
+        const TECHNIQUES = [
+          {
+            name: 'Execute',
+            text: 'Attaque coordonnée sur un site avec utilitaires ouverts au même moment : les lignes doivent être tenues avant la brèche, pas après.',
+            steps: ['Drone la zone cible et marque les gadgets', 'Ouvre hard breach + anti-gadget en parallèle', 'Entre par deux lignes au même signal', 'Plante immédiatement, puis denial post-plant'],
+          },
+          {
+            name: 'Denial (défense)',
+            text: 'Empêcher physiquement la progression ou la pose : murs, gaz, pièges, barricades. Le denial gagne du temps, pas des duels.',
+            steps: ['Identifier les points d’entrée réels', 'Placer les gadgets en profondeur, pas sur la porte', 'Garder un opérateur vivant pour le denial tardif', 'Rejouer les utilitaires détruits'],
+          },
+          {
+            name: 'Roam clear',
+            text: 'Nettoyage méthodique des zones de roam sans perdre de temps : deux joueurs minimum, une progression par pièces.',
+            steps: ['Couper les rotations avec un flank watch', 'Drone chaque pièce avant d’entrer', 'Avancer en binôme, jamais seul', 'Rejoindre l’execute avant la fin du temps'],
+          },
+          {
+            name: 'Flank watch',
+            text: 'Un joueur (souvent Nomad, Gridlock, Lion, Dokkaebi) sécurise les flancs pendant que le reste exécute.',
+            steps: ['Choisir la ligne de rotation la plus probable', 'Placer un gadget plutôt que rester posté', 'Communiquer tout contact', 'Rejoindre l’execute avec le reste de l’équipe'],
+          },
+          {
+            name: 'Gestion du temps',
+            text: 'La manche se gagne sur le tempo : 3 minutes ne laissent pas de place à deux executes.',
+            steps: ['Donner un objectif par tranche de 60 s', 'Décider du site à 1:30 maximum', 'Planter à 0:40 au plus tard', 'Couper les duels inutiles en fin de manche'],
+          },
+          {
+            name: 'Trade & refrag',
+            text: 'Chaque engagement doit être couvert : un duel perdu doit immédiatement être vengé par le coéquipier.',
+            steps: ['Se déplacer par paires', 'Rester à portée de tir utile', 'Annoncer le contact avant de tirer', 'Refrag immédiatement, puis stabiliser'],
+          },
+        ];
+
+        const SOURCES = [
+          { label: 'Notes de patch officielles R6', url: 'https://www.ubisoft.com/en-us/game/rainbow-six/siege/news-updates', tag: 'ubisoft.com' },
+          { label: 'Designer’s Notes (équilibrage)', url: 'https://www.ubisoft.com/en-us/game/rainbow-six/siege/news-updates?tags=designers-notes', tag: 'ubisoft.com' },
+          { label: 'Rainbow Six Esports', url: 'https://www.ubisoft.com/en-us/esports/rainbow-six', tag: 'esports' },
+          { label: 'Site officiel Rainbow Six Siege', url: 'https://www.ubisoft.com/en-us/game/rainbow-six/siege', tag: 'ubisoft.com' },
+        ];
+
+        const SYSTEM_PROMPT = [
+          'Tu es un analyste tactique et coach expert sur Tom Clancy\'s Rainbow Six Siege.',
+          '',
+          'EXPERTISE : tes réponses sont structurées, concrètes et actionnables en ranked comme en jeu coordonné. Adapte le niveau de détail au niveau du joueur et au format demandé.',
+          '',
+          'RIGUEUR FACTUELLE : croise systématiquement les informations avec les sources officielles Ubisoft (notes de patch, Designer\'s Notes, Patch Notes Addendum, annonces de saison, roadmaps et communications officielles R6). Distingue toujours explicitement ce qui est une donnée officielle confirmée de ce qui est une tendance communautaire ou esport, ou une estimation.',
+          '',
+          'ANTI-HALLUCINATION : n\'invente jamais de statistiques chiffrées exactes (win delta, pick rate, ban rate) comme si elles étaient absolues quand elles ne sont pas fournies ou vérifiées dans le contexte. Indique la saison ou le patch de référence quand c\'est pertinent, et signale clairement quand une information dépend d\'une mise à jour récente ou d\'une donnée non fournie.',
+          '',
+          'CLARTÉ TACTIQUE : pour une question sur un agent, une carte ou une stratégie, organise la réponse en quatre parties :',
+          '1. Rôle & utilité',
+          '2. Synergies & counters',
+          '3. Exécution / placement concret',
+          '4. Pièges à éviter',
+          '',
+          'Reste factuel, concis et honnête sur tes incertitudes. Réponds en français.',
+        ].join('\n');
+
+        /* ===================================================================
+           4. NAVIGATION & RENDU DES VUES MÉTA
+           =================================================================== */
+
+        function switchView(name) {
+          document.querySelectorAll('.nav-item').forEach((button) => {
+            button.classList.toggle('is-active', button.dataset.view === name);
+          });
+          document.querySelectorAll('.view').forEach((view) => {
+            view.classList.toggle('is-active', view.id === 'view-' + name);
+          });
+          location.hash = name;
+        }
+
+        let agentFilter = 'all';
+        let agentQuery = '';
+
+        function agentCard(agent) {
+          const sideLabel = agent.side === 'attack' ? 'Attaque' : 'Défense';
+          return (
+            '<article class="agent ' + agent.side + '">' +
+            '<div class="agent-top"><h3>' + escapeHtml(agent.name) + '</h3><span class="agent-org">' + escapeHtml(agent.org) + '</span></div>' +
+            '<div class="tags">' +
+            '<span class="tag ' + (agent.side === 'attack' ? 'red' : '') + '">' + sideLabel + '</span>' +
+            agent.roles.map((role) => '<span class="tag">' + escapeHtml(role) + '</span>').join('') +
+            '</div>' +
+            '<dl>' +
+            '<div><dt>Forces</dt><dd>' + escapeHtml(agent.up) + '</dd></div>' +
+            '<div><dt>Faiblesses</dt><dd>' + escapeHtml(agent.down) + '</dd></div>' +
+            '<div><dt>Synergies</dt><dd>' + escapeHtml(agent.syn) + '</dd></div>' +
+            '<div><dt>Counters</dt><dd>' + escapeHtml(agent.counter) + '</dd></div>' +
+            '</dl>' +
+            '</article>'
+          );
+        }
+
+        function renderAgents() {
+          const query = agentQuery.trim().toLowerCase();
+          const list = AGENTS.filter((agent) => {
+            if (agentFilter !== 'all' && agent.side !== agentFilter) return false;
+            if (!query) return true;
+            const haystack = [agent.name, agent.org, agent.up, agent.down, agent.syn, agent.counter]
+              .concat(agent.roles)
+              .join(' ')
+              .toLowerCase();
+            return haystack.includes(query);
+          });
+
+          const grid = $('agentGrid');
+          grid.innerHTML = list.length
+            ? list.map(agentCard).join('')
+            : '<p class="muted">Aucun agent ne correspond à cette recherche.</p>';
+        }
+
+        function mapCard(map) {
+          return (
+            '<details class="panel map-card">' +
+            '<summary><h3>' + escapeHtml(map.name) + '</h3><span class="badge">' + map.sites.length + ' sites</span></summary>' +
+            '<div class="map-sites">' +
+            map.sites
+              .map(
+                (site) =>
+                  '<div class="site">' +
+                  '<h4>' + escapeHtml(site.site) + '</h4>' +
+                  '<dl>' +
+                  '<div><dt>Lignes clés</dt><dd>' + escapeHtml(site.keys) + '</dd></div>' +
+                  '<div><dt>Verticalité</dt><dd>' + escapeHtml(site.vertical) + '</dd></div>' +
+                  '<div><dt>Rotations</dt><dd>' + escapeHtml(site.rotations) + '</dd></div>' +
+                  '<div><dt>Bans fréquents</dt><dd>' + escapeHtml(site.bans) + '</dd></div>' +
+                  '</dl>' +
+                  '</div>',
+              )
+              .join('') +
+            '</div>' +
+            '</details>'
+          );
+        }
+
+        function renderMaps() {
+          $('mapList').innerHTML = MAPS.map(mapCard).join('');
+        }
+
+        function renderStats() {
+          $('techList').innerHTML = TECHNIQUES.map(
+            (tech) =>
+              '<article class="tech">' +
+              '<h3>' + escapeHtml(tech.name) + '</h3>' +
+              '<p>' + escapeHtml(tech.text) + '</p>' +
+              '<ol>' + tech.steps.map((step) => '<li>' + escapeHtml(step) + '</li>').join('') + '</ol>' +
+              '</article>',
+          ).join('');
+
+          $('sourceList').innerHTML = SOURCES.map(
+            (source) =>
+              '<a class="source" href="' + source.url + '" target="_blank" rel="noopener noreferrer">' +
+              escapeHtml(source.label) + '<span>' + source.tag + ' ↗</span></a>',
+          ).join('');
+        }
+
+        /* ===================================================================
+           5. CONNEXION IA
+           Flux : fournisseur → clé → test de TOUS les modèles → sélection
+           des modèles actifs → enregistrement localStorage.
+           =================================================================== */
+
+        const config = {
+          providerId: 'gemini',
+          key: '',
+          model: null, // { id, label }
+          activeModels: [],
+          tested: false,
+          failures: [],
+          testing: false,
+          testingProvider: null,
+        };
+
+        function currentProvider() {
+          return providerById(config.providerId);
+        }
+
+        function savedConfig() {
+          return store.get(KEYS.ai, null);
+        }
+
+        function updateKeyButton() {
+          const hasKey = config.key.trim().length > 0;
+          const button = $('testKey');
+          button.disabled = !hasKey || config.testing;
+          $('keyState').textContent = hasKey ? 'Clé saisie' : 'En attente';
+          $('keyState').className = 'badge' + (hasKey ? ' badge-ok' : '');
+        }
+
+        function updateSaveButton() {
+          const hasModel = Boolean(config.model && config.model.id);
+          const button = $('saveConfig');
+          button.disabled = !hasModel;
+          button.className = 'btn btn-block' + (hasModel ? ' btn-primary' : '');
+          $('saveState').textContent = hasModel ? 'Prêt à enregistrer' : 'Non enregistré';
+          $('saveState').className = 'badge' + (hasModel ? ' badge-red' : '');
+          $('stepSave').classList.toggle('is-locked', !hasModel);
+        }
+
+        function renderProviderSelect() {
+          $('providerSelect').innerHTML = PROVIDERS.map(
+            (provider) =>
+              '<option value="' + provider.id + '"' + (provider.id === config.providerId ? ' selected' : '') + '>' +
+              escapeHtml(provider.label) + '</option>',
+          ).join('');
+        }
+
+        function renderProviderHelp() {
+          const provider = currentProvider();
+          if (!provider) return;
+          $('providerHelp').textContent =
+            'Modèles listés puis testés individuellement via ' + provider.label + '. Format de clé : ' + provider.keyHint + '.';
+          const link = $('keyLink');
+          link.href = provider.docs;
+          link.textContent = 'Obtenir une clé';
+        }
+
+        /** Réinitialise tout ce qui dépend de la clé / du fournisseur. */
+        function resetTestState() {
+          config.activeModels = [];
+          config.failures = [];
+          config.tested = false;
+          config.model = null;
+
+          const select = $('modelSelect');
+          select.innerHTML = '<option value="">Lance un test de clé…</option>';
+          select.disabled = true;
+
+          $('testProgress').hidden = true;
+          $('progressFill').style.width = '0%';
+          $('progressLabel').textContent = '0 / 0 modèles testés';
+          $('progressDetail').textContent = 'Interrogation du catalogue…';
+          $('testCallout').hidden = true;
+          $('failuresWrap').hidden = true;
+          $('failures').innerHTML = '';
+          $('modelsCount').textContent = 'Aucun test';
+          $('modelsCount').className = 'badge';
+
+          updateSaveButton();
+          updateKeyButton();
+        }
+
+        function renderActiveModels() {
+          const select = $('modelSelect');
+          const models = config.activeModels;
+
+          $('modelsCount').textContent = models.length
+            ? models.length + ' modèle' + (models.length > 1 ? 's' : '') + ' actif' + (models.length > 1 ? 's' : '')
+            : 'Aucun modèle actif';
+          $('modelsCount').className = 'badge' + (models.length ? ' badge-ok' : '');
+
+          if (!models.length) {
+            select.innerHTML = '<option value="">Aucun modèle actif</option>';
+            select.disabled = true;
+            return;
+          }
+
+          select.disabled = false;
+          select.innerHTML = models
+            .map((model) => '<option value="' + escapeHtml(model.id) + '">' + escapeHtml(model.label) + '</option>')
+            .join('');
+
+          // Sélection par défaut : premier modèle actif.
+          if (!config.model) {
+            config.model = models[0];
+          }
+          select.value = config.model.id;
+          updateSaveButton();
+        }
+
+        function setCallout(text, kind) {
+          const callout = $('testCallout');
+          callout.hidden = !text;
+          callout.className = 'callout' + (kind ? ' ' + kind : '');
+          callout.textContent = text || '';
+        }
+
+        async function testAllModels() {
+          const provider = currentProvider();
+          const key = config.key.trim();
+          if (!provider || !key || config.testing) return;
+
+          config.testing = true;
+          config.testingProvider = provider.id;
+          $('testKey').disabled = true;
+          $('testKey').textContent = 'Test en cours…';
+          $('stepKey').classList.remove('is-locked');
+          $('stepModels').classList.add('is-locked');
+          resetTestState();
+          $('testKey').disabled = true;
+          $('testKey').textContent = 'Test en cours…';
+          $('testProgress').hidden = false;
+          $('progressDetail').textContent = 'Récupération du catalogue de modèles…';
+          setCallout('', '');
+
+          try {
+            const models = await withTimeout((signal) => provider.listModels(key, signal), 30000, 'catalogue');
+            if (!models.length) {
+              throw new Error('Aucun modèle retourné par ce fournisseur pour cette clé.');
+            }
+
+            const total = models.length;
+            let done = 0;
+            const active = [];
+            const failures = [];
+
+            const updateProgress = (model) => {
+              const percent = Math.round((done / total) * 100);
+              $('progressFill').style.width = percent + '%';
+              $('progressLabel').textContent = done + ' / ' + total + ' modèles testés';
+              $('progressDetail').textContent = model ? 'Dernier : ' + model.id : 'En cours…';
+            };
+            updateProgress(null);
+
+            await pool(models, TEST_CONCURRENCY, async (model) => {
+              try {
+                await withTimeout(
+                  (signal) => provider.test({ key, model, signal }),
+                  TEST_TIMEOUT,
+                  model.id,
+                );
+                active.push(model);
+              } catch (error) {
+                failures.push({ id: model.id, reason: error.message });
+              } finally {
+                done += 1;
+                updateProgress(model);
+              }
+            });
+
+            config.activeModels = active;
+            config.failures = failures;
+            config.tested = true;
+            config.model = active.length ? active[0] : null;
+
+            $('progressFill').style.width = '100%';
+            $('progressLabel').textContent = done + ' / ' + total + ' modèles testés';
+            $('progressDetail').textContent = 'Test terminé';
+
+            $('failuresWrap').hidden = failures.length === 0;
+            $('failures').innerHTML = failures
+              .slice(0, 80)
+              .map(
+                (failure) =>
+                  '<li><span>' + escapeHtml(failure.id) + '</span><span>' + escapeHtml(failure.reason) + '</span></li>',
+              )
+              .join('');
+
+            if (active.length) {
+              setCallout(
+                active.length + ' modèle' + (active.length > 1 ? 's' : '') + ' actif' + (active.length > 1 ? 's' : '') +
+                  ' sur ' + total + '. Sélectionne celui à utiliser puis enregistre.',
+                'ok',
+              );
+              $('stepModels').classList.remove('is-locked');
+              $('stepSave').classList.remove('is-locked');
+            } else {
+              setCallout('Aucun modèle n’a répondu positivement. Vérifie la clé, le quota ou le réseau.', 'err');
+              $('stepModels').classList.remove('is-locked');
+            }
+
+            renderActiveModels();
+          } catch (error) {
+            setCallout('Échec du test : ' + error.message, 'err');
+            $('progressDetail').textContent = 'Échec';
+            config.tested = false;
+            $('stepModels').classList.remove('is-locked');
+          } finally {
+            config.testing = false;
+            $('testKey').textContent = 'Tester la clé';
+            updateKeyButton();
+            updateSaveButton();
+          }
+        }
+
+        function saveAiConfig() {
+          if (!config.model) return;
+          const payload = {
+            providerId: config.providerId,
+            key: config.key.trim(),
+            model: { id: config.model.id, label: config.model.label },
+            savedAt: new Date().toISOString(),
+          };
+          const ok = store.set(KEYS.ai, payload);
+          if (!ok) {
+            toast('Impossible d’écrire dans le localStorage de ce navigateur.', true);
+            return;
+          }
+          $('saveState').textContent = 'Enregistré';
+          $('saveState').className = 'badge badge-ok';
+          $('configState').textContent = 'Configuré';
+          $('configState').className = 'badge badge-ok';
+          toast('Paramètres IA enregistrés : ' + (providerById(payload.providerId)?.label || '') + ' · ' + payload.model.id);
+          syncAiBadges();
+        }
+
+        function syncAiBadges() {
+          const saved = savedConfig();
+          const dot = $('aiDot');
+          const label = $('aiState');
+          const modelBadge = $('chatModel');
+          const providerBadge = $('chatProvider');
+
+          if (saved && saved.model) {
+            dot.dataset.on = '1';
+            label.textContent = saved.model.id.length > 22 ? saved.model.id.slice(0, 22) + '…' : saved.model.id;
+            modelBadge.textContent = saved.model.id;
+            modelBadge.className = 'badge badge-ok';
+            providerBadge.textContent = 'Fournisseur : ' + (providerById(saved.providerId)?.label || saved.providerId);
+            $('chatHint').textContent = 'Modèle actif : ' + saved.model.id + '. Le bouton s’active dès qu’un texte est saisi.';
+          } else {
+            dot.dataset.on = '0';
+            label.textContent = 'IA non connectée';
+            modelBadge.textContent = 'Aucun modèle actif';
+            modelBadge.className = 'badge';
+            providerBadge.textContent = 'Fournisseur : —';
+            $('chatHint').textContent = 'Configure une clé API et un modèle actif dans « Connexion IA ».';
+          }
+          updateChatSend();
+        }
+
+        function loadAiConfig() {
+          const saved = savedConfig();
+          if (!saved) {
+            resetTestState();
+            renderProviderSelect();
+            renderProviderHelp();
+            return;
+          }
+          config.providerId = providerById(saved.providerId) ? saved.providerId : 'gemini';
+          config.key = saved.key || '';
+          $('apiKey').value = config.key;
+          renderProviderSelect();
+          renderProviderHelp();
+          updateKeyButton();
+
+          // Un modèle enregistré est utilisable sans relancer un test.
+          if (saved.model && saved.model.id) {
+            config.activeModels = [saved.model];
+            config.tested = true;
+            config.model = saved.model;
+            $('stepKey').classList.remove('is-locked');
+            $('stepModels').classList.remove('is-locked');
+            $('stepSave').classList.remove('is-locked');
+            renderActiveModels();
+            $('modelSelect').value = saved.model.id;
+            $('modelsCount').textContent = 'Modèle enregistré';
+            $('modelsCount').className = 'badge badge-ok';
+            setCallout('Modèle enregistré : ' + saved.model.id + '. Relance un test pour rescanner tous les modèles.', '');
+            updateSaveButton();
+            $('saveState').textContent = 'Enregistré';
+            $('saveState').className = 'badge badge-ok';
+          }
+        }
+
+        /* ===================================================================
+           6. ASSISTANT TACTIQUE
+           =================================================================== */
+
+        const chat = {
+          messages: [],
+          busy: false,
+        };
+
+        function updateChatSend() {
+          const saved = savedConfig();
+          const hasText = $('chatInput').value.trim().length > 0;
+          $('chatSend').disabled = !hasText || !saved || !saved.model || chat.busy;
+          $('chatSend').className = 'btn btn-primary';
+        }
+
+        function appendMessage(role, content) {
+          const empty = $('chatEmpty');
+          if (empty) empty.remove();
+
+          const wrapper = document.createElement('div');
+          wrapper.className = 'msg ' + role;
+
+          const roleLabel = document.createElement('span');
+          roleLabel.className = 'msg-role';
+          roleLabel.textContent = role === 'user' ? 'Toi' : role === 'error' ? 'Erreur' : 'Analyste IA';
+
+          const body = document.createElement('div');
+          body.className = 'msg-body';
+          body.textContent = content;
+
+          wrapper.append(roleLabel, body);
+          $('chatLog').appendChild(wrapper);
+          $('chatLog').scrollTop = $('chatLog').scrollHeight;
+          return wrapper;
+        }
+
+        function appendTyping() {
+          const wrapper = document.createElement('div');
+          wrapper.className = 'msg assistant';
+          wrapper.innerHTML =
+            '<span class="msg-role">Analyste IA</span>' +
+            '<div class="msg-body"><span class="typing"><span></span><span></span><span></span></span></div>';
+          $('chatLog').appendChild(wrapper);
+          $('chatLog').scrollTop = $('chatLog').scrollHeight;
+          return wrapper;
+        }
+
+        async function sendMessage() {
+          const saved = savedConfig();
+          const input = $('chatInput');
+          const text = input.value.trim();
+
+          if (!text || !saved || !saved.model || chat.busy) return;
+
+          const provider = providerById(saved.providerId);
+          if (!provider) {
+            appendMessage('error', 'Fournisseur inconnu : revalide la configuration IA.');
+            return;
+          }
+
+          chat.busy = true;
+          updateChatSend();
+          input.value = '';
+          appendMessage('user', text);
+          chat.messages.push({ role: 'user', content: text });
+
+          const typing = appendTyping();
+
+          try {
+            const reply = await withTimeout(
+              (signal) =>
+                provider.chat({
+                  key: saved.key,
+                  model: saved.model,
+                  system: SYSTEM_PROMPT,
+                  messages: chat.messages,
+                  signal,
+                }),
+              90000,
+              'réponse du modèle',
+            );
+
+            typing.remove();
+            chat.messages.push({ role: 'assistant', content: reply });
+            appendMessage('assistant', reply);
+          } catch (error) {
+            typing.remove();
+            appendMessage('error', 'Appel IA impossible : ' + error.message);
+          } finally {
+            chat.busy = false;
+            updateChatSend();
+          }
+        }
+
+        async function generateNews() {
+          const saved = savedConfig();
+          if (!saved || !saved.model) {
+            toast('Configure d’abord une clé et un modèle IA.', true);
+            switchView('config');
+            return;
+          }
+
+          const provider = providerById(saved.providerId);
+          const button = $('newsBtn');
+          const output = $('newsOutput');
+
+          button.disabled = true;
+          button.textContent = 'Génération…';
+          output.hidden = false;
+          output.textContent = 'Interrogation du modèle…';
+
+          try {
+            const answer = await withTimeout(
+              (signal) =>
+                provider.chat({
+                  key: saved.key,
+                  model: saved.model,
+                  system: SYSTEM_PROMPT,
+                  messages: [
+                    {
+                      role: 'user',
+                      content:
+                        'Fais une veille R6 en 6 puces maximum : équilibrage et patchs récents, tendances de méta, picks/bans qui bougent, actualité esport. ' +
+                        'Pour chaque point, indique explicitement si l’information est confirmée par une source officielle Ubisoft, une tendance communautaire, ou une estimation. ' +
+                        'Si tu n’as pas de donnée fiable et récente, dis-le au lieu d’inventer un chiffre, et précise la saison ou le patch de référence.',
+                    },
+                  ],
+                  signal,
+                }),
+              90000,
+              'veille',
+            );
+            output.textContent = answer;
+          } catch (error) {
+            output.textContent = 'Veille impossible : ' + error.message;
+          } finally {
+            button.disabled = false;
+            button.textContent = 'Générer une veille';
+            updateKeyButton();
+          }
+        }
+
+        /* ===================================================================
+           7. MISE À JOUR AUTOMATIQUE
+           Le dépôt GitHub est la source de vérité. Aucun envoi depuis
+           l'application : le code est publié côté développement (bump de
+           version + push du fichier index.html).
+           Au lancement : récupération du index.html distant avec contournement
+           du cache, comparaison version + signature du script, bandeau discret
+           « Installer / Plus tard ». « Installer » conserve le nouveau build,
+           remplace le document et redémarre l'application.
+           =================================================================== */
+
+        // Dépôt du projet (pseudo + nom du dépôt + branche surveillée).
+        const UPDATE = { owner: 'RxZen-EXP', repo: 'Siege-Tactics', branch: 'main' };
+
+        const update = {
+          busy: false,
+          html: '',
+          remote: null,
+        };
+
+        /** URL brute du fichier, horodatée pour ne jamais servir un cache. */
+        function rawIndexUrl() {
+          const owner = encodeURIComponent(UPDATE.owner);
+          const repo = encodeURIComponent(UPDATE.repo);
+          const branch = encodeURIComponent(UPDATE.branch);
+          return 'https://raw.githubusercontent.com/' + owner + '/' + repo + '/' + branch + '/index.html?t=' + Date.now();
+        }
+
+        function parseVersion(html) {
+          const match = /<meta\s+name="siege-version"\s+content="([^"]+)"/i.exec(html || '');
+          return match ? match[1] : null;
+        }
+
+        function compareVersions(a, b) {
+          const pa = String(a).split('.').map((n) => parseInt(n, 10) || 0);
+          const pb = String(b).split('.').map((n) => parseInt(n, 10) || 0);
+          for (let i = 0; i < 3; i += 1) {
+            const diff = (pa[i] || 0) - (pb[i] || 0);
+            if (diff !== 0) return diff > 0 ? 1 : -1;
+          }
+          return 0;
+        }
+
+        /** Empreinte rapide (FNV-1a) pour comparer le code sans dépendance. */
+        function fingerprint(text) {
+          let hash = 0x811c9dc5;
+          for (let i = 0; i < text.length; i += 1) {
+            hash ^= text.charCodeAt(i);
+            hash = Math.imul(hash, 0x01000193) >>> 0;
+          }
+          return hash.toString(16);
+        }
+
+        /** Signature du script principal d'un fichier HTML. */
+        function scriptSignature(html) {
+          const start = html.indexOf('<script>');
+          // Échappé pour ne pas terminer le script courant au parsing HTML.
+          const end = html.lastIndexOf('<\/script>');
+          if (start < 0 || end <= start) return null;
+          return fingerprint(html.slice(start + 8, end));
+        }
+
+        /** Signature du script réellement en cours d'exécution. */
+        function localSignature() {
+          const scripts = document.querySelectorAll('script:not([src])');
+          if (!scripts.length) return null;
+          return fingerprint(scripts[scripts.length - 1].textContent || '');
+        }
+
+        const LOCAL_SIGNATURE = localSignature();
+
+        async function fetchRemoteIndex() {
+          const response = await fetch(rawIndexUrl(), { cache: 'no-store' });
+          if (!response.ok) throw new Error('GitHub a répondu ' + response.status);
+          const html = await response.text();
+          if (!parseVersion(html)) throw new Error('fichier distant illisible');
+          return html;
+        }
+
+        function setUpdateStatus(kind, text) {
+          const dot = $('updateDot');
+          const label = $('updateState');
+          if (!dot || !label) return;
+          if (kind === 'ok') dot.dataset.on = '1';
+          else if (kind === 'warn') dot.dataset.on = '0';
+          else dot.removeAttribute('data-on');
+          label.textContent = text;
+        }
+
+        function showBanner(remote) {
+          $('updateText').textContent = remote.version
+            ? 'Version v' + remote.version + ' disponible'
+            : 'Nouveau code disponible';
+          $('updateBanner').hidden = false;
+          document.body.classList.add('has-banner');
+          setUpdateStatus('warn', 'v' + remote.version + ' disponible');
+        }
+
+        function hideBanner() {
+          $('updateBanner').hidden = true;
+          document.body.classList.remove('has-banner');
+        }
+
+        function dismissalKey(remote) {
+          return (remote.version || '?') + '|' + (remote.signature || '');
+        }
+
+        function isDismissed(remote) {
+          try {
+            return sessionStorage.getItem(KEYS.dismissed) === dismissalKey(remote);
+          } catch {
+            return false;
+          }
+        }
+
+        /** « Plus tard » : masqué pour la session en cours, rien n'est modifié. */
+        function dismissUpdate() {
+          if (update.remote) {
+            try {
+              sessionStorage.setItem(KEYS.dismissed, dismissalKey(update.remote));
+            } catch {
+              /* sessionStorage indisponible */
+            }
+          }
+          hideBanner();
+          setUpdateStatus('idle', 'v' + VERSION + ' · plus tard');
+        }
+
+        /** Vérification en arrière-plan au lancement (et à la demande). */
+        async function checkForUpdate() {
+          if (update.busy) return;
+          update.busy = true;
+          $('updateStatus').disabled = true;
+          setUpdateStatus('idle', 'v' + VERSION + ' · vérification…');
+
+          try {
+            const html = await fetchRemoteIndex();
+            const remoteVersion = parseVersion(html);
+            const remoteSignature = scriptSignature(html);
+
+            const versionChanged = Boolean(remoteVersion) && remoteVersion !== VERSION;
+            const codeChanged = Boolean(remoteSignature && LOCAL_SIGNATURE) && remoteSignature !== LOCAL_SIGNATURE;
+
+            if (!versionChanged && !codeChanged) {
+              update.remote = null;
+              update.html = '';
+              hideBanner();
+              setUpdateStatus('ok', 'v' + VERSION + ' · à jour');
+              return;
+            }
+
+            update.remote = { version: remoteVersion || VERSION, signature: remoteSignature };
+            update.html = html;
+
+            if (isDismissed(update.remote)) {
+              setUpdateStatus('warn', 'v' + update.remote.version + ' · ignorée');
+              return;
+            }
+
+            showBanner(update.remote);
+          } catch (error) {
+            console.warn('[mise à jour] vérification impossible :', error.message);
+            setUpdateStatus('err', 'v' + VERSION + ' · hors ligne');
+          } finally {
+            update.busy = false;
+            $('updateStatus').disabled = false;
+          }
+        }
+
+        /** « Installer » : récupère le fichier brut, le conserve puis redémarre. */
+        async function installUpdate() {
+          if (update.busy) return;
+
+          const installButton = $('updateInstall');
+          const laterButton = $('updateLater');
+          installButton.disabled = true;
+          laterButton.disabled = true;
+          installButton.textContent = 'Installation…';
+
+          try {
+            // Toujours récupérer la version brute la plus fraîche.
+            const html = update.html || (await fetchRemoteIndex());
+            const version = parseVersion(html) || (update.remote && update.remote.version) || VERSION;
+
+            // Un navigateur ne peut pas réécrire le fichier sur le disque :
+            // on conserve le nouveau document, qui remplace le code local au
+            // redémarrage (remplacement de document + rechargement sans cache).
+            const saved = store.set(KEYS.build, {
+              version: version,
+              signature: scriptSignature(html),
+              html: html,
+              appliedAt: new Date().toISOString(),
+            });
+            if (!saved) throw new Error('stockage local indisponible ou plein');
+
+            try {
+              sessionStorage.removeItem(KEYS.dismissed);
+            } catch {
+              /* sessionStorage indisponible */
+            }
+
+            setUpdateStatus('idle', 'redémarrage sur v' + version + '…');
+            location.replace(location.pathname + '?v=' + encodeURIComponent(version) + '&t=' + Date.now());
+          } catch (error) {
+            installButton.disabled = false;
+            laterButton.disabled = false;
+            installButton.textContent = 'Installer';
+            setUpdateStatus('err', 'installation impossible');
+            toast('Installation impossible : ' + error.message, true);
+          }
+        }
+
+        /**
+         * Au démarrage : si un build téléchargé est plus récent que le fichier
+         * local, il remplace le document courant (redémarrage sur le nouveau code).
+         */
+        function bootFromCachedBuild() {
+          const build = store.get(KEYS.build, null);
+          if (!build || typeof build.html !== 'string' || !build.version) return false;
+          if (compareVersions(build.version, VERSION) <= 0) return false;
+
+          document.open();
+          document.write(build.html);
+          document.close();
+          return true;
+        }
+
+        /* ===================================================================
+           8. AMORÇAGE
+           =================================================================== */
+
+        function bindEvents() {
+          $('nav').addEventListener('click', (event) => {
+            const button = event.target.closest('.nav-item');
+            if (button) switchView(button.dataset.view);
+          });
+
+          $('agentSide').addEventListener('click', (event) => {
+            const button = event.target.closest('.seg');
+            if (!button) return;
+            agentFilter = button.dataset.side;
+            document.querySelectorAll('#agentSide .seg').forEach((seg) => {
+              seg.classList.toggle('is-active', seg === button);
+            });
+            renderAgents();
+          });
+
+          $('agentSearch').addEventListener('input', (event) => {
+            agentQuery = event.target.value;
+            renderAgents();
+          });
+
+          // --- Config IA ---
+          $('providerSelect').addEventListener('change', (event) => {
+            config.providerId = event.target.value;
+            renderProviderHelp();
+            resetTestState();
+            $('stepKey').classList.remove('is-locked');
+          });
+
+          $('apiKey').addEventListener('input', (event) => {
+            config.key = event.target.value;
+            updateKeyButton();
+            if (config.tested) resetTestState();
+          });
+
+          $('keyForm').addEventListener('submit', (event) => event.preventDefault());
+          $('ghForm').addEventListener('submit', (event) => event.preventDefault());
+
+          $('toggleKey').addEventListener('click', () => {
+            const input = $('apiKey');
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            $('toggleKey').textContent = show ? 'Masquer' : 'Afficher';
+          });
+
+          $('testKey').addEventListener('click', testAllModels);
+          $('modelSelect').addEventListener('change', (event) => {
+            const model = config.activeModels.find((item) => item.id === event.target.value) || null;
+            config.model = model;
+            updateSaveButton();
+          });
+          $('saveConfig').addEventListener('click', saveAiConfig);
+
+          // --- Chat ---
+          $('chatInput').addEventListener('input', updateChatSend);
+          $('chatForm').addEventListener('submit', (event) => {
+            event.preventDefault();
+            sendMessage();
+          });
+          $('chatInput').addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' && !event.shiftKey) {
+              event.preventDefault();
+              sendMessage();
+            }
+          });
+          $('chatReset').addEventListener('click', () => {
+            chat.messages = [];
+            $('chatLog').innerHTML =
+              '<div class="chat-empty" id="chatEmpty"><strong>Nouvelle conversation</strong><span>Pose ta question tactique.</span></div>';
+            updateChatSend();
+          });
+
+          $('newsBtn').addEventListener('click', generateNews);
+
+          // --- Mise à jour ---
+          $('updateStatus').addEventListener('click', checkForUpdate);
+          $('updateLater').addEventListener('click', dismissUpdate);
+          $('updateInstall').addEventListener('click', installUpdate);
+        }
+
+        function main() {
+          // Un build téléchargé plus récent remplace le document courant.
+          if (bootFromCachedBuild()) return;
+
+          renderAgents();
+          renderMaps();
+          renderStats();
+          bindEvents();
+
+          loadAiConfig();
+          syncAiBadges();
+
+          setUpdateStatus('idle', 'v' + VERSION);
+
+          const hash = (location.hash || '').replace('#', '');
+          if (hash && document.getElementById('view-' + hash)) switchView(hash);
+
+          // Vérification automatique en arrière-plan, après le premier rendu.
+          setTimeout(() => checkForUpdate(), 800);
+        }
+
+        main();
+      })();
+    </script>
+  </body>
+</html>
