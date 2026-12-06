@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- Version de l'application : comparée à celle du dépôt GitHub au démarrage -->
-    <meta name="siege-version" content="1.0.1" />
+    <meta name="siege-version" content="1.0.2" />
     <title>Siege Tactics — Hub méta R6</title>
     <link
       rel="icon"
@@ -67,45 +67,120 @@
       /* =====================================================================
          STRUCTURE
          ===================================================================== */
-      .shell {
-        display: grid;
-        grid-template-columns: 248px minmax(0, 1fr);
-        min-height: 100vh;
+      /* ---------- Barre supérieure ---------- */
+      .topbar {
+        position: sticky;
+        top: var(--banner-h);
+        z-index: 40;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 18px;
+        border-bottom: 1px solid var(--line);
+        background: rgba(10, 11, 13, 0.94);
+        backdrop-filter: blur(10px);
       }
 
-      .sidebar {
-        position: sticky;
+      .icon-btn {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        flex: none;
+        border: 1px solid var(--line-strong);
+        border-radius: var(--radius);
+        background: var(--panel-2);
+        color: var(--text);
+        cursor: pointer;
+        transition: border-color 120ms ease, background 120ms ease, color 120ms ease;
+      }
+
+      .icon-btn:hover { border-color: var(--r6-red); background: var(--panel-3); color: #fff; }
+      .icon-btn:focus-visible { outline: 2px solid var(--r6-red); outline-offset: 2px; }
+      .icon-btn svg { display: block; }
+
+      .topbar-title {
+        flex: 1 1 auto;
+        font-family: var(--mono);
+        font-size: 0.7rem;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--muted);
+        text-align: center;
+      }
+
+      /* ---------- Tiroir latéral ---------- */
+      .drawer-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 65;
+        background: rgba(0, 0, 0, 0.58);
+        backdrop-filter: blur(2px);
+      }
+
+      .drawer-backdrop[hidden] { display: none; }
+
+      .drawer {
+        position: fixed;
         top: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 70;
         display: flex;
         flex-direction: column;
-        gap: 22px;
-        height: 100vh;
-        padding: 22px 16px 16px;
-        background: linear-gradient(180deg, #0d0f13, #090a0c);
+        width: 288px;
+        max-width: 84vw;
+        padding: 20px 14px 16px;
         border-right: 1px solid var(--line);
+        background: linear-gradient(180deg, #0e1116, #08090b);
+        box-shadow: 26px 0 60px rgba(0, 0, 0, 0.55);
+        transform: translateX(-102%);
+        visibility: hidden;
+        transition: transform 220ms cubic-bezier(0.22, 0.61, 0.36, 1), visibility 220ms;
       }
 
-      .logo { display: flex; flex-direction: column; gap: 2px; padding: 0 6px; }
+      .drawer.is-open { transform: translateX(0); visibility: visible; }
 
-      .logo strong {
-        font-size: 1.02rem;
+      .drawer-head {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 8px 18px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .drawer-head strong {
+        display: block;
+        font-size: 0.98rem;
         font-weight: 800;
-        letter-spacing: 0.18em;
+        letter-spacing: 0.16em;
         line-height: 1.2;
       }
 
-      .logo strong span { color: var(--r6-red); }
+      .drawer-head strong span { color: var(--r6-red); }
 
-      .logo em {
+      .drawer-head em {
         font-family: var(--mono);
         font-style: normal;
-        font-size: 0.64rem;
+        font-size: 0.62rem;
         letter-spacing: 0.22em;
         text-transform: uppercase;
         color: var(--muted-2);
       }
 
-      .nav { display: flex; flex-direction: column; gap: 3px; }
+      .drawer-nav {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        margin-top: 16px;
+        overflow-y: auto;
+      }
+
+      .drawer-footer {
+        margin-top: auto;
+        padding-top: 18px;
+        border-top: 1px solid var(--line);
+      }
 
       .nav-label {
         padding: 14px 8px 6px;
@@ -121,13 +196,13 @@
         align-items: center;
         gap: 10px;
         width: 100%;
-        padding: 9px 11px;
+        padding: 10px 11px;
         border: 1px solid transparent;
         border-radius: var(--radius);
         background: none;
         color: var(--muted);
         font: inherit;
-        font-size: 0.86rem;
+        font-size: 0.88rem;
         font-weight: 500;
         text-align: left;
         cursor: pointer;
@@ -137,7 +212,8 @@
       .nav-item::before {
         content: "";
         width: 3px;
-        height: 15px;
+        height: 16px;
+        flex: none;
         background: transparent;
         transition: background 120ms ease;
       }
@@ -153,37 +229,107 @@
 
       .nav-item.is-active::before { background: var(--r6-red); }
 
-      .side-foot {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        margin-top: auto;
-        padding: 12px 8px 4px;
-        border-top: 1px solid var(--line);
-        font-family: var(--mono);
-        font-size: 0.68rem;
-        letter-spacing: 0.06em;
-        color: var(--muted-2);
-      }
-
-      .dot-state {
-        display: inline-block;
-        width: 7px;
-        height: 7px;
-        margin-right: 6px;
-        border-radius: 50%;
-        background: var(--muted-2);
-        vertical-align: middle;
-      }
-
-      .dot-state[data-on="1"] { background: var(--ok); box-shadow: 0 0 8px rgba(78, 201, 160, 0.7); }
-      .dot-state[data-on="0"] { background: var(--warn); }
-
       .content {
         display: flex;
         flex-direction: column;
-        min-width: 0;
-        padding: 26px 28px 40px;
+        gap: 20px;
+        width: 100%;
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 26px 24px 40px;
+      }
+
+      /* ---------- Accueil ---------- */
+      .home {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 22px;
+        min-height: calc(100vh - 200px);
+        text-align: center;
+      }
+
+      .home-logo {
+        width: clamp(148px, 23vw, 212px);
+        height: auto;
+        filter: drop-shadow(0 22px 44px rgba(225, 29, 46, 0.22));
+      }
+
+      .home-title {
+        margin: 0;
+        font-size: clamp(3rem, 9vw, 6rem);
+        font-weight: 900;
+        line-height: 0.88;
+        letter-spacing: 0.04em;
+      }
+
+      .home-title span {
+        display: block;
+        background: linear-gradient(180deg, #ff4a5b, #b8111e 78%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+
+      .home-tagline {
+        margin: -8px 0 0;
+        font-family: var(--mono);
+        font-size: 0.7rem;
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+        color: var(--muted-2);
+      }
+
+      /* ---------- Panneau configuration IA ---------- */
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 80;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: rgba(0, 0, 0, 0.62);
+        backdrop-filter: blur(3px);
+      }
+
+      .modal-backdrop[hidden] { display: none; }
+
+      .modal {
+        display: flex;
+        flex-direction: column;
+        width: min(560px, 100%);
+        max-height: min(88vh, 880px);
+        border: 1px solid var(--line-strong);
+        border-radius: 6px;
+        background: linear-gradient(180deg, #14181e, #0c0e12);
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+        overflow: hidden;
+      }
+
+      .modal-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 15px 16px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .modal-head h2 { flex: 1 1 auto; color: var(--text); font-size: 0.76rem; }
+
+      .modal-body {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding: 16px;
+        overflow-y: auto;
+      }
+
+      .modal-foot {
+        padding: 14px 16px 16px;
+        border-top: 1px solid var(--line);
+        background: rgba(0, 0, 0, 0.25);
       }
 
       /* =====================================================================
@@ -479,34 +625,17 @@
       .tech ol { margin: 0; padding-left: 18px; color: var(--muted); font-size: 0.8rem; }
 
       /* --- Config IA --- */
-      .steps { display: flex; flex-direction: column; gap: 16px; counter-reset: step; }
-
-      .step {
-        position: relative;
-        padding: 18px 18px 18px 54px;
+      .step-block {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 14px;
         border: 1px solid var(--line);
         border-radius: var(--radius);
-        background: linear-gradient(180deg, var(--panel), var(--bg-2));
+        background: var(--panel-2);
       }
 
-      .step::before {
-        counter-increment: step;
-        content: counter(step, decimal-leading-zero);
-        position: absolute;
-        top: 16px;
-        left: 16px;
-        width: 26px;
-        height: 26px;
-        display: grid;
-        place-items: center;
-        border: 1px solid var(--line-strong);
-        border-radius: 2px;
-        font-family: var(--mono);
-        font-size: 0.7rem;
-        color: var(--muted);
-      }
-
-      .step.is-locked { opacity: 0.55; }
+      .step-block[hidden] { display: none; }
 
       .step-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
 
@@ -704,6 +833,18 @@
       .update-actions { display: flex; gap: 8px; }
       .update-banner .btn { min-height: 30px; padding: 0 12px; font-size: 0.78rem; }
 
+      .settings-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+        margin-top: 12px;
+      }
+
+      .settings-ai { display: flex; align-items: center; gap: 8px; }
+
+      body.modal-open { overflow: hidden; }
+
       .update-status {
         display: inline-flex;
         align-items: center;
@@ -750,14 +891,11 @@
 
       /* --- Responsive --- */
       @media (max-width: 940px) {
-        .shell { grid-template-columns: 1fr; }
-        .sidebar { position: static; height: auto; flex-direction: column; }
-        .nav { flex-direction: row; flex-wrap: wrap; }
-        .nav-label { display: none; }
-        .side-foot { flex-direction: row; justify-content: space-between; margin-top: 10px; }
-        .content { padding: 20px 16px 32px; }
+        .content { padding: 18px 14px 32px; }
         .chat { height: auto; }
         .chat-log { max-height: 55vh; }
+        .home { min-height: calc(100vh - 220px); }
+        .topbar-title { font-size: 0.62rem; letter-spacing: 0.14em; }
       }
 
       @media (prefers-reduced-motion: reduce) {
@@ -773,36 +911,85 @@
         <button class="btn btn-ghost btn-sm" id="updateLater" type="button">Plus tard</button>
       </div>
     </div>
-    <div class="shell">
-      <!-- ================= SIDEBAR ================= -->
-      <aside class="sidebar">
-        <div class="logo">
+    <header class="topbar">
+      <button class="icon-btn" id="menuBtn" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="drawer">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="square" />
+        </svg>
+      </button>
+
+      <span class="topbar-title" id="topbarTitle">Accueil</span>
+
+      <button class="icon-btn" id="keyBtn" type="button" aria-label="Configuration IA" aria-controls="aiModal">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="7.5" cy="7.5" r="4" stroke="currentColor" stroke-width="2" />
+          <path d="M10.6 10.6 20 20M16.8 16.8l-2.4 2.4M19.2 19.2l1.6-1.6" stroke="currentColor" stroke-width="2" stroke-linecap="square" />
+        </svg>
+      </button>
+    </header>
+
+    <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+
+    <aside class="drawer" id="drawer" aria-hidden="true" aria-label="Menu principal">
+      <div class="drawer-head">
+        <div>
           <strong>SIEGE <span>TACTICS</span></strong>
           <em>Hub méta R6</em>
         </div>
+      </div>
 
-        <nav class="nav" id="nav">
-          <div class="nav-label">Méta compétitive</div>
-          <button class="nav-item is-active" data-view="agents" type="button">Agents du moment</button>
-          <button class="nav-item" data-view="maps" type="button">Méta par carte</button>
-          <button class="nav-item" data-view="stats" type="button">Stats &amp; News R6</button>
-          <button class="nav-item" data-view="chat" type="button">Assistant IA tactique</button>
-          <div class="nav-label">Système</div>
-          <button class="nav-item" data-view="config" type="button">Connexion IA</button>
-        </nav>
+      <nav class="drawer-nav" id="drawerNav">
+        <button class="nav-item is-active" data-view="home" type="button">Accueil</button>
+        <button class="nav-item" data-view="agents" type="button">Agents du moment</button>
+        <button class="nav-item" data-view="maps" type="button">Méta par carte</button>
+        <button class="nav-item" data-view="stats" type="button">Stats &amp; News R6</button>
+        <button class="nav-item" data-view="chat" type="button">Assistant IA tactique</button>
+      </nav>
 
-        <div class="side-foot">
-          <span><span class="dot-state" id="aiDot" data-on="0"></span><span id="aiState">IA non connectée</span></span>
-          <button class="update-status" id="updateStatus" type="button" title="Vérifier les mises à jour">
-            <span class="dot-state" id="updateDot"></span><span id="updateState">v1.0.1</span>
-          </button>
-        </div>
-      </aside>
+      <div class="drawer-footer">
+        <button class="nav-item" data-view="settings" type="button">Paramètres</button>
+      </div>
+    </aside>
 
-      <!-- ================= CONTENU ================= -->
-      <main class="content">
+    <main class="content">
+        <!-- ---------- ACCUEIL ---------- -->
+        <section class="view is-active" id="view-home">
+          <div class="home">
+            <svg class="home-logo" viewBox="0 0 200 230" role="img" aria-label="Logo Siege Tactics">
+              <defs>
+                <linearGradient id="st-shield" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#2b313b" />
+                  <stop offset="1" stop-color="#0d1014" />
+                </linearGradient>
+                <linearGradient id="st-red" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#ff4a5b" />
+                  <stop offset="1" stop-color="#96131f" />
+                </linearGradient>
+              </defs>
+
+              <path d="M100 6 L180 34 v82 c0 54-38 82-80 96 C60 198 20 170 20 116 V34 Z" fill="url(#st-shield)" stroke="#3b424d" stroke-width="2.5" />
+              <path d="M100 22 L164 45 v70 c0 46-32 70-64 82 C68 185 36 161 36 115 V45 Z" fill="none" stroke="url(#st-red)" stroke-width="3" />
+
+              <g stroke="#333a45" stroke-width="1.3" opacity="0.8">
+                <path d="M52 84 H148 M52 102 H148 M52 120 H148 M52 138 H148" />
+                <path d="M76 84 V102 M116 84 V102 M56 102 V120 M96 102 V120 M136 102 V120 M76 120 V138 M116 120 V138" />
+              </g>
+
+              <path d="M100 26 l18 30 -24 12 22 26 -20 14 26 36" fill="none" stroke="url(#st-red)" stroke-width="4.5" stroke-linejoin="miter" stroke-linecap="square" />
+
+              <g stroke="#e11d2e" stroke-width="1.3" opacity="0.55">
+                <circle cx="100" cy="104" r="32" fill="none" />
+                <path d="M100 60 v-12 M100 160 v-12 M56 104 h-12 M156 104 h-12" />
+              </g>
+            </svg>
+
+            <h1 class="home-title"><span>Siege</span><span>Tactics</span></h1>
+            <p class="home-tagline">Méta compétitive · assistant tactique</p>
+          </div>
+        </section>
+
         <!-- ---------- AGENTS ---------- -->
-        <section class="view is-active" id="view-agents">
+        <section class="view" id="view-agents">
           <div class="view-head">
             <div>
               <h1>Agents du moment</h1>
@@ -908,100 +1095,123 @@
           </div>
         </section>
 
-        <!-- ---------- CONFIG IA ---------- -->
-        <section class="view" id="view-config">
+        <!-- ---------- PARAMÈTRES ---------- -->
+        <section class="view" id="view-settings">
           <div class="view-head">
             <div>
-              <h1>Connexion IA</h1>
-              <p class="sub">
-                Choisis un fournisseur, teste ta clé sur <strong>tous</strong> ses modèles, puis retiens
-                uniquement ceux qui répondent réellement.
-              </p>
+              <h1>Paramètres</h1>
+              <p class="sub">Application, mises à jour et connexion de l'assistant tactique.</p>
             </div>
-            <span class="badge" id="configState">Non configuré</span>
+            <span class="badge" id="versionBadge">v1.0.2</span>
           </div>
 
-          <div class="steps">
-            <!-- Étape 1 -->
-            <div class="step" id="stepProvider">
-              <div class="step-head">
-                <h3>Fournisseur d'API</h3>
-                <a class="badge" id="keyLink" href="#" target="_blank" rel="noopener noreferrer">Obtenir une clé</a>
-              </div>
-              <div class="field">
-                <label for="providerSelect">Fournisseur</label>
-                <select id="providerSelect"></select>
-                <span class="field-help" id="providerHelp">Sélectionne un fournisseur pour commencer.</span>
-              </div>
+          <div class="panel">
+            <div class="panel-head"><h2>Application</h2></div>
+            <p class="muted">
+              Le code est mis à jour automatiquement depuis le dépôt GitHub à chaque lancement de
+              l'application.
+            </p>
+            <div class="settings-row">
+              <button class="btn" id="settingsCheck" type="button">Vérifier les mises à jour</button>
+              <span class="update-status">
+                <span class="dot-state" id="updateDot"></span><span id="updateState">v1.0.2</span>
+              </span>
             </div>
+          </div>
 
-            <!-- Étape 2 -->
-            <div class="step" id="stepKey">
-              <div class="step-head">
-                <h3>Clé API</h3>
-                <span class="badge" id="keyState">En attente</span>
-              </div>
-              <div class="field">
-                <label for="apiKey">Clé API</label>
-                <form class="input-group" id="keyForm" autocomplete="off">
-                  <input class="input" id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="Colle ta clé API ici" />
-                  <button class="btn btn-sm" id="toggleKey" type="button">Afficher</button>
-                </form>
-                <span class="field-help" id="keyHelp">
-                  La clé reste dans ce navigateur (localStorage) et part uniquement vers le fournisseur choisi.
-                </span>
-              </div>
-              <div class="progress">
-                <div class="actions-row">
-                  <button class="btn btn-primary" id="testKey" type="button" disabled>Tester la clé</button>
-                </div>
-                <div id="testProgress" hidden>
-                  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
-                  <div class="progress-meta">
-                    <span id="progressLabel">0 / 0 modèles testés</span>
-                    <span id="progressDetail">Interrogation du catalogue…</span>
-                  </div>
-                </div>
-                <div class="callout" id="testCallout" hidden></div>
-              </div>
-            </div>
-
-            <!-- Étape 3 -->
-            <div class="step is-locked" id="stepModels">
-              <div class="step-head">
-                <h3>Modèles actifs</h3>
-                <span class="badge" id="modelsCount">Aucun test</span>
-              </div>
-              <div class="field">
-                <label for="modelSelect">Modèle à utiliser</label>
-                <select id="modelSelect" disabled>
-                  <option value="">Lance un test de clé…</option>
-                </select>
-                <span class="field-help">
-                  Seuls les modèles ayant répondu avec succès à la requête de test apparaissent ici.
-                </span>
-              </div>
-              <div class="failures-wrap" id="failuresWrap" hidden>
-                <p class="field-help">Modèles indisponibles lors du test :</p>
-                <ul class="failures" id="failures"></ul>
-              </div>
-            </div>
-
-            <!-- Étape 4 -->
-            <div class="step is-locked" id="stepSave">
-              <div class="step-head">
-                <h3>Enregistrement</h3>
-                <span class="badge" id="saveState">Non enregistré</span>
-              </div>
-              <button class="btn btn-block" id="saveConfig" type="button" disabled>Enregistrer les paramètres</button>
-              <p class="field-help" style="margin-top: 8px">
-                Fournisseur, clé et modèle actif sont stockés dans le localStorage de ce navigateur.
-              </p>
+          <div class="panel">
+            <div class="panel-head"><h2>Assistant IA</h2></div>
+            <p class="muted settings-ai">
+              <span class="dot-state" id="aiDot"></span><span id="aiState">IA non connectée</span>
+            </p>
+            <div class="settings-row">
+              <button class="btn btn-primary" id="settingsOpenAi" type="button">Configurer l'IA</button>
             </div>
           </div>
         </section>
 
       </main>
+
+    <div class="modal-backdrop" id="aiModal" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="aiModalTitle">
+        <header class="modal-head">
+          <h2 id="aiModalTitle">Configuration IA</h2>
+          <span class="badge" id="configState">Non configuré</span>
+          <button class="icon-btn" id="aiClose" type="button" aria-label="Fermer" style="width: 36px; height: 36px">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="square" />
+            </svg>
+          </button>
+        </header>
+
+        <div class="modal-body">
+          <div class="step-block" id="stepProvider">
+            <div class="step-head">
+              <h3>1 · Service IA</h3>
+              <a class="badge" id="keyLink" href="#" target="_blank" rel="noopener noreferrer">Obtenir une clé</a>
+            </div>
+            <div class="field">
+              <label for="providerSelect">Service</label>
+              <select id="providerSelect">
+                <option value="">Aucun service</option>
+              </select>
+              <span class="field-help" id="providerHelp">Choisis un service IA pour saisir ta clé.</span>
+            </div>
+          </div>
+
+          <div class="step-block" id="stepKey" hidden>
+            <div class="step-head">
+              <h3>2 · Clé API</h3>
+              <span class="badge" id="keyState">En attente</span>
+            </div>
+            <form class="input-group" id="keyForm" autocomplete="off">
+              <input class="input" id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="Colle ta clé API ici" />
+              <button class="btn btn-sm" id="toggleKey" type="button">Afficher</button>
+            </form>
+            <p class="field-help" id="keyHelp">
+              La clé reste dans ce navigateur et part uniquement vers le service choisi.
+            </p>
+            <button class="btn btn-primary btn-block" id="testKey" type="button" disabled>Tester la clé</button>
+            <div class="progress" id="testProgress" hidden>
+              <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+              <div class="progress-meta">
+                <span id="progressLabel">0 / 0 modèles testés</span>
+                <span id="progressDetail">Interrogation du catalogue…</span>
+              </div>
+            </div>
+            <div class="callout" id="testCallout" hidden></div>
+          </div>
+
+          <div class="step-block" id="stepModels" hidden>
+            <div class="step-head">
+              <h3>3 · Modèles fonctionnels</h3>
+              <span class="badge" id="modelsCount">Aucun test</span>
+            </div>
+            <div class="field">
+              <label for="modelSelect">Modèle</label>
+              <select id="modelSelect" disabled>
+                <option value="">Lance un test de clé…</option>
+              </select>
+              <span class="field-help">Seuls les modèles qui ont répondu au test apparaissent ici.</span>
+            </div>
+            <div id="failuresWrap" hidden>
+              <p class="field-help">Modèles indisponibles :</p>
+              <ul class="failures" id="failures"></ul>
+            </div>
+          </div>
+
+          <div class="step-block" id="stepSave" hidden>
+            <div class="step-head">
+              <h3>4 · Enregistrement</h3>
+              <span class="badge" id="saveState">Non enregistré</span>
+            </div>
+          </div>
+        </div>
+
+        <footer class="modal-foot">
+          <button class="btn btn-block" id="saveConfig" type="button" disabled>Enregistrer les modifications</button>
+        </footer>
+      </div>
     </div>
 
     <div class="toast" id="toast" hidden></div>
@@ -1558,6 +1768,15 @@
            4. NAVIGATION & RENDU DES VUES MÉTA
            =================================================================== */
 
+        const VIEW_TITLES = {
+          home: 'Accueil',
+          agents: 'Agents du moment',
+          maps: 'Méta par carte',
+          stats: 'Stats & News R6',
+          chat: 'Assistant IA tactique',
+          settings: 'Paramètres',
+        };
+
         function switchView(name) {
           document.querySelectorAll('.nav-item').forEach((button) => {
             button.classList.toggle('is-active', button.dataset.view === name);
@@ -1565,7 +1784,42 @@
           document.querySelectorAll('.view').forEach((view) => {
             view.classList.toggle('is-active', view.id === 'view-' + name);
           });
-          location.hash = name;
+
+          const title = $('topbarTitle');
+          if (title) title.textContent = VIEW_TITLES[name] || '';
+
+          closeDrawer();
+          if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
+        }
+
+        /* ---------- Tiroir latéral ---------- */
+        function openDrawer() {
+          $('drawer').classList.add('is-open');
+          $('drawer').setAttribute('aria-hidden', 'false');
+          $('drawerBackdrop').hidden = false;
+          $('menuBtn').setAttribute('aria-expanded', 'true');
+        }
+
+        function closeDrawer() {
+          $('drawer').classList.remove('is-open');
+          $('drawer').setAttribute('aria-hidden', 'true');
+          $('drawerBackdrop').hidden = true;
+          $('menuBtn').setAttribute('aria-expanded', 'false');
+        }
+
+        /* ---------- Panneau configuration IA ---------- */
+        function openAiModal() {
+          $('aiModal').hidden = false;
+          document.body.classList.add('modal-open');
+          closeDrawer();
+          renderConfigVisibility();
+          const select = $('providerSelect');
+          if (select) select.focus();
+        }
+
+        function closeAiModal() {
+          $('aiModal').hidden = true;
+          document.body.classList.remove('modal-open');
         }
 
         let agentFilter = 'all';
@@ -1660,7 +1914,7 @@
            =================================================================== */
 
         const config = {
-          providerId: 'gemini',
+          providerId: null,
           key: '',
           model: null, // { id, label }
           activeModels: [],
@@ -1680,8 +1934,9 @@
 
         function updateKeyButton() {
           const hasKey = config.key.trim().length > 0;
+          const hasProvider = Boolean(config.providerId && currentProvider());
           const button = $('testKey');
-          button.disabled = !hasKey || config.testing;
+          button.disabled = !hasKey || !hasProvider || config.testing;
           $('keyState').textContent = hasKey ? 'Clé saisie' : 'En attente';
           $('keyState').className = 'badge' + (hasKey ? ' badge-ok' : '');
         }
@@ -1697,21 +1952,37 @@
         }
 
         function renderProviderSelect() {
-          $('providerSelect').innerHTML = PROVIDERS.map(
-            (provider) =>
-              '<option value="' + provider.id + '"' + (provider.id === config.providerId ? ' selected' : '') + '>' +
-              escapeHtml(provider.label) + '</option>',
+          const options = PROVIDERS.map(
+            (provider) => '<option value="' + provider.id + '">' + escapeHtml(provider.label) + '</option>',
           ).join('');
+          $('providerSelect').innerHTML = '<option value="">Aucun service</option>' + options;
+          $('providerSelect').value = config.providerId || '';
+        }
+
+        /** Affiche les blocs du flux selon l'étape atteinte. */
+        function renderConfigVisibility() {
+          const hasProvider = Boolean(config.providerId && currentProvider());
+          const hasModels = config.activeModels.length > 0 || config.tested;
+          $('stepKey').hidden = !hasProvider;
+          $('stepModels').hidden = !hasProvider || !hasModels;
+          $('stepSave').hidden = !hasProvider;
         }
 
         function renderProviderHelp() {
           const provider = currentProvider();
-          if (!provider) return;
-          $('providerHelp').textContent =
-            'Modèles listés puis testés individuellement via ' + provider.label + '. Format de clé : ' + provider.keyHint + '.';
           const link = $('keyLink');
+
+          if (!provider) {
+            $('providerHelp').textContent = 'Choisis un service IA pour saisir ta clé.';
+            link.hidden = true;
+            return;
+          }
+
+          link.hidden = false;
           link.href = provider.docs;
           link.textContent = 'Obtenir une clé';
+          $('providerHelp').textContent =
+            'Modèles listés puis testés individuellement via ' + provider.label + '. Format de clé : ' + provider.keyHint + '.';
         }
 
         /** Réinitialise tout ce qui dépend de la clé / du fournisseur. */
@@ -1737,6 +2008,7 @@
 
           updateSaveButton();
           updateKeyButton();
+          renderConfigVisibility();
         }
 
         function renderActiveModels() {
@@ -1869,6 +2141,7 @@
             $('testKey').textContent = 'Tester la clé';
             updateKeyButton();
             updateSaveButton();
+            renderConfigVisibility();
           }
         }
 
@@ -1887,8 +2160,10 @@
           }
           $('saveState').textContent = 'Enregistré';
           $('saveState').className = 'badge badge-ok';
-          $('configState').textContent = 'Configuré';
-          $('configState').className = 'badge badge-ok';
+          if ($('configState')) {
+            $('configState').textContent = 'Configuré';
+            $('configState').className = 'badge badge-ok';
+          }
           toast('Paramètres IA enregistrés : ' + (providerById(payload.providerId)?.label || '') + ' · ' + payload.model.id);
           syncAiBadges();
         }
@@ -1901,15 +2176,15 @@
           const providerBadge = $('chatProvider');
 
           if (saved && saved.model) {
-            dot.dataset.on = '1';
-            label.textContent = saved.model.id.length > 22 ? saved.model.id.slice(0, 22) + '…' : saved.model.id;
+            if (dot) dot.dataset.on = '1';
+            if (label) label.textContent = 'Connecté · ' + saved.model.id;
             modelBadge.textContent = saved.model.id;
             modelBadge.className = 'badge badge-ok';
             providerBadge.textContent = 'Fournisseur : ' + (providerById(saved.providerId)?.label || saved.providerId);
             $('chatHint').textContent = 'Modèle actif : ' + saved.model.id + '. Le bouton s’active dès qu’un texte est saisi.';
           } else {
-            dot.dataset.on = '0';
-            label.textContent = 'IA non connectée';
+            if (dot) dot.dataset.on = '0';
+            if (label) label.textContent = 'IA non connectée';
             modelBadge.textContent = 'Aucun modèle actif';
             modelBadge.className = 'badge';
             providerBadge.textContent = 'Fournisseur : —';
@@ -1921,12 +2196,14 @@
         function loadAiConfig() {
           const saved = savedConfig();
           if (!saved) {
+            config.providerId = null;
             resetTestState();
             renderProviderSelect();
             renderProviderHelp();
+            renderConfigVisibility();
             return;
           }
-          config.providerId = providerById(saved.providerId) ? saved.providerId : 'gemini';
+          config.providerId = providerById(saved.providerId) ? saved.providerId : null;
           config.key = saved.key || '';
           $('apiKey').value = config.key;
           renderProviderSelect();
@@ -1950,6 +2227,8 @@
             $('saveState').textContent = 'Enregistré';
             $('saveState').className = 'badge badge-ok';
           }
+
+          renderConfigVisibility();
         }
 
         /* ===================================================================
@@ -2268,7 +2547,8 @@
         async function checkForUpdate() {
           if (update.busy) return;
           update.busy = true;
-          $('updateStatus').disabled = true;
+          const updateButton = $('updateStatus');
+          if (updateButton) updateButton.disabled = true;
           setUpdateStatus('idle', 'v' + VERSION + ' · vérification…');
 
           try {
@@ -2276,10 +2556,13 @@
             const remoteVersion = parseVersion(html);
             const remoteSignature = scriptSignature(html);
 
-            const versionChanged = Boolean(remoteVersion) && remoteVersion !== VERSION;
+            // Une version distante plus récente, ou un code différent à version
+            // égale. Une version distante plus ancienne n'est jamais proposée.
+            const newer = Boolean(remoteVersion) && compareVersions(remoteVersion, VERSION) > 0;
+            const sameVersion = Boolean(remoteVersion) && remoteVersion === VERSION;
             const codeChanged = Boolean(remoteSignature && LOCAL_SIGNATURE) && remoteSignature !== LOCAL_SIGNATURE;
 
-            if (!versionChanged && !codeChanged) {
+            if (!newer && !(sameVersion && codeChanged)) {
               update.remote = null;
               update.html = '';
               hideBanner();
@@ -2301,7 +2584,7 @@
             setUpdateStatus('err', 'v' + VERSION + ' · hors ligne');
           } finally {
             update.busy = false;
-            $('updateStatus').disabled = false;
+            if (updateButton) updateButton.disabled = false;
           }
         }
 
@@ -2319,6 +2602,9 @@
             // Toujours récupérer la version brute la plus fraîche.
             const html = update.html || (await fetchRemoteIndex());
             const version = parseVersion(html) || (update.remote && update.remote.version) || VERSION;
+            if (compareVersions(version, VERSION) < 0) {
+              throw new Error('le dépôt contient une version antérieure (v' + version + ')');
+            }
 
             // Un navigateur ne peut pas réécrire le fichier sur le disque :
             // on conserve le nouveau document, qui remplace le code local au
@@ -2388,9 +2674,36 @@
            =================================================================== */
 
         function bindEvents() {
-          $('nav').addEventListener('click', (event) => {
+          $('drawerNav').addEventListener('click', (event) => {
             const button = event.target.closest('.nav-item');
             if (button) switchView(button.dataset.view);
+          });
+
+          $('drawer').addEventListener('click', (event) => {
+            const button = event.target.closest('.nav-item');
+            if (button && !button.closest('.drawer-nav')) switchView(button.dataset.view);
+          });
+
+          $('menuBtn').addEventListener('click', () => {
+            if ($('drawer').classList.contains('is-open')) closeDrawer();
+            else openDrawer();
+          });
+
+          $('drawerBackdrop').addEventListener('click', closeDrawer);
+
+          $('keyBtn').addEventListener('click', openAiModal);
+          $('aiClose').addEventListener('click', closeAiModal);
+          $('aiModal').addEventListener('click', (event) => {
+            if (event.target === $('aiModal')) closeAiModal();
+          });
+
+          $('settingsOpenAi').addEventListener('click', openAiModal);
+          $('settingsCheck').addEventListener('click', checkForUpdate);
+
+          document.addEventListener('keydown', (event) => {
+            if (event.key !== 'Escape') return;
+            if (!$('aiModal').hidden) closeAiModal();
+            else closeDrawer();
           });
 
           $('agentSide').addEventListener('click', (event) => {
@@ -2410,10 +2723,11 @@
 
           // --- Config IA ---
           $('providerSelect').addEventListener('change', (event) => {
-            config.providerId = event.target.value;
+            config.providerId = event.target.value || null;
             renderProviderHelp();
             resetTestState();
-            $('stepKey').classList.remove('is-locked');
+            renderConfigVisibility();
+            if (config.providerId) $('apiKey').focus();
           });
 
           $('apiKey').addEventListener('input', (event) => {
@@ -2461,7 +2775,6 @@
           $('newsBtn').addEventListener('click', generateNews);
 
           // --- Mise à jour ---
-          $('updateStatus').addEventListener('click', checkForUpdate);
           $('updateLater').addEventListener('click', dismissUpdate);
           $('updateInstall').addEventListener('click', installUpdate);
         }
@@ -2482,6 +2795,7 @@
 
           const hash = (location.hash || '').replace('#', '');
           if (hash && document.getElementById('view-' + hash)) switchView(hash);
+          else switchView('home');
 
           // Vérification automatique en arrière-plan, après le premier rendu.
           setTimeout(() => checkForUpdate(), 800);
