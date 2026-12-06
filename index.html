@@ -1031,6 +1031,7 @@
         const KEYS = {
           ai: 'siege.ai',
           build: 'siege.build',
+          applied: 'siege.build.applied',
           dismissed: 'siege.update.dismissed',
         };
 
@@ -2309,16 +2310,36 @@
         /**
          * Au démarrage : si un build téléchargé est plus récent que le fichier
          * local, il remplace le document courant (redémarrage sur le nouveau code).
+         * Le remplacement n'est possible qu'une fois la page chargée : pendant le
+         * parsing, document.write() ajouterait le code au lieu de le remplacer.
          */
-        function bootFromCachedBuild() {
+        function applyCachedBuildWhenReady() {
           const build = store.get(KEYS.build, null);
-          if (!build || typeof build.html !== 'string' || !build.version) return false;
-          if (compareVersions(build.version, VERSION) <= 0) return false;
+          if (!build || typeof build.html !== 'string' || !build.version) return;
+          if (compareVersions(build.version, VERSION) <= 0) return;
 
-          document.open();
-          document.write(build.html);
-          document.close();
-          return true;
+          // Garde anti-boucle : un même build n'est appliqué qu'une fois par session.
+          let applied = [];
+          try {
+            applied = JSON.parse(sessionStorage.getItem(KEYS.applied) || '[]');
+          } catch {
+            applied = [];
+          }
+          if (applied.includes(build.version)) return;
+          try {
+            sessionStorage.setItem(KEYS.applied, JSON.stringify(applied.concat(build.version)));
+          } catch {
+            /* sessionStorage indisponible */
+          }
+
+          const apply = () => {
+            document.open();
+            document.write(build.html);
+            document.close();
+          };
+
+          if (document.readyState === 'complete') apply();
+          else window.addEventListener('load', apply, { once: true });
         }
 
         /* ===================================================================
@@ -2361,7 +2382,6 @@
           });
 
           $('keyForm').addEventListener('submit', (event) => event.preventDefault());
-          $('ghForm').addEventListener('submit', (event) => event.preventDefault());
 
           $('toggleKey').addEventListener('click', () => {
             const input = $('apiKey');
@@ -2406,8 +2426,8 @@
         }
 
         function main() {
-          // Un build téléchargé plus récent remplace le document courant.
-          if (bootFromCachedBuild()) return;
+          // Un build téléchargé plus récent remplacera le document après chargement.
+          applyCachedBuildWhenReady();
 
           renderAgents();
           renderMaps();
