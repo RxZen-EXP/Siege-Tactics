@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- Version de l'application : comparée à celle du dépôt GitHub au démarrage -->
-    <meta name="siege-version" content="1.4.2" />
+    <meta name="siege-version" content="1.5.0" />
     <title>Siege Tactics — Hub méta R6</title>
     <link
       rel="icon"
@@ -840,6 +840,19 @@
       .bp-chip-floor { font-size: 0.68rem; color: var(--muted-2); white-space: nowrap; }
       .bp-dot { width: 5px; height: 5px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 6px rgba(34, 197, 94, 0.6); }
 
+      /* --- Plan officiel + overlay --- */
+      .bp-map { margin: 0 0 12px; padding: 0; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: #070a0e; }
+      .bp-map-tabs { display: flex; gap: 4px; padding: 8px 10px; border-bottom: 1px solid var(--line); background: rgba(8, 11, 15, 0.86); }
+      .bp-map-tab { padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--muted); font: inherit; font-size: 0.74rem; cursor: pointer; }
+      .bp-map-tab:hover { color: var(--text); }
+      .bp-map-tab.is-active { border-color: var(--r6-red); color: #fff; background: rgba(225, 29, 46, 0.18); }
+      .bp-map-stage { position: relative; line-height: 0; background: #05070a; }
+      .bp-map-img { display: block; width: 100%; height: auto; }
+      .bp-map-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+      .bp-map-missing { padding: 40px 20px; text-align: center; color: var(--muted-2); font-size: 0.85rem; }
+      .bp-map-caption { padding: 8px 12px; font-size: 0.7rem; color: var(--muted-2); line-height: 1.4; }
+      .bp-legend-note { color: var(--muted-2); font-size: 0.68rem; }
+      .map-accordion-card .season-body { padding: 4px 16px 14px; }
       /* --- Vue bomb site --- */
       .bp-back { margin-bottom: 8px; }
       .bp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 12px; }
@@ -1761,35 +1774,29 @@
           <div class="view-head">
             <div>
               <h1>Cartes &amp; sites</h1>
-              <p class="sub">Toutes les cartes du jeu et tous leurs bomb sites. Choisis ton côté, clique un site : la stratégie et le plan vu du dessus se génèrent pour ce site précis.</p>
+              <p class="sub">Les 24 cartes du jeu, leurs bomb sites classés du plus haut au plus bas, et les plans officiels Ubisoft. Choisis un site : l’analyse s’appuie sur le vrai plan de l’étage.</p>
             </div>
-            <span class="badge">24 cartes · 95 sites</span>
+            <span class="badge">24 cartes · 95 sites · 95 plans</span>
           </div>
 
-          <div class="panel bp-tools">
+          <div class="panel season-tools">
             <div class="side-switch" role="group" aria-label="Côté de jeu">
-              <button class="side-btn is-active" data-side="defense" type="button">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"></path></svg>
-                Défense
-              </button>
-              <button class="side-btn" data-side="attack" type="button">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 21l7-7M14 3l7 7-4 1-4-4zM13 8l-6 6-1 4 4-1 6-6"></path></svg>
-                Attaque
-              </button>
+              <button class="side-btn is-active" data-side="defense" type="button">Défense</button>
+              <button class="side-btn" data-side="attack" type="button">Attaque</button>
             </div>
-            <label class="map-search" for="mapSearch">
+            <label class="season-search map-search" for="mapSearch">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
               <input id="mapSearch" type="search" autocomplete="off" spellcheck="false" placeholder="Banque, Oregon, Bureau du PDG…" />
             </label>
-            <div class="segmented" id="mapPoolFilter" role="group" aria-label="Filtrer par rotation">
+            <div class="segmented" id="mapPoolFilter" role="group" aria-label="Rotation">
               <button class="seg is-active" data-pool="all" type="button">Toutes</button>
               <button class="seg" data-pool="ranked" type="button">Classée</button>
               <button class="seg" data-pool="other" type="button">Hors rotation</button>
             </div>
-            <span class="muted map-count" id="mapCount"></span>
+            <div class="season-meta"><span id="mapCount"></span></div>
           </div>
 
-          <div class="map-catalog" id="mapList"></div>
+          <div class="season-list" id="mapList"></div>
         </section>
 
         <!-- ---------- MÉTA ---------- -->
@@ -2272,7 +2279,7 @@
               }
               return Array.isArray(content) ? content.map((part) => part.text || '').join('') : content;
             },
-            async chat({ key, model, system, messages, signal, maxTokens }) {
+            async chat({ key, model, system, messages, signal, maxTokens, images }) {
               const data = await fetchJson(`${base}/chat/completions`, {
                 method: 'POST',
                 headers: headers(key),
@@ -2281,7 +2288,9 @@
                   model: model.id,
                   temperature: 0.3,
                   max_tokens: maxTokens || 2048,
-                  messages: [{ role: 'system', content: system }].concat(messages),
+                  messages: [{ role: 'system', content: system }].concat(messages.map((message, index) => (index === messages.length - 1 && Array.isArray(images) && images.length
+                    ? { role: message.role, content: [{ type: 'text', text: message.content }].concat(images.map((image) => ({ type: 'image_url', image_url: { url: 'data:' + image.mime + ';base64,' + image.data } }))) }
+                    : message))),
                 }),
               });
               const content = data?.choices?.[0]?.message?.content;
@@ -2337,9 +2346,13 @@
                 signal,
                 body: JSON.stringify({
                   systemInstruction: { parts: [{ text: system }] },
-                  contents: messages.map((message) => ({
+                  contents: messages.map((message, index) => ({
                     role: message.role === 'assistant' ? 'model' : 'user',
-                    parts: [{ text: message.content }],
+                    parts: [{ text: message.content }].concat(
+                      index === messages.length - 1 && Array.isArray(images)
+                        ? images.map((image) => ({ inlineData: { mimeType: image.mime, data: image.data } }))
+                        : [],
+                    ),
                   })),
                   generationConfig: { temperature: 0.4, maxOutputTokens: maxTokens || 2048 },
                 }),
@@ -2398,7 +2411,14 @@
                   'anthropic-dangerous-direct-browser-access': 'true',
                 },
                 signal,
-                body: JSON.stringify({ model: model.id, max_tokens: maxTokens || 2048, system, messages }),
+                body: JSON.stringify({
+                  model: model.id,
+                  max_tokens: maxTokens || 2048,
+                  system,
+                  messages: messages.map((message, index) => (index === messages.length - 1 && Array.isArray(images) && images.length
+                    ? { role: message.role, content: [{ type: 'text', text: message.content }].concat(images.map((image) => ({ type: 'image', source: { type: 'base64', media_type: image.mime, data: image.data } }))) }
+                    : message)),
+                }),
               });
               const text = (data.content || []).map((part) => part.text || '').join('');
               if (!text) throw new Error('réponse vide du modèle');
@@ -3462,6 +3482,7 @@
            =================================================================== */
 
         const BPS = [{"id":"bank","name":"Bank","nameFr":"Banque","pool":"ranked","sites":[{"id":"bank-cctv","name":"CCTV / Casiers","full":"CCTV / Casiers (CCTV Room / Lockers)","floor":"Sous-sol","floorIndex":-1,"tags":["basement","hard-breach","vertical"]},{"id":"bank-open-area","name":"Zone ouverte / Personnel","full":"Zone ouverte / Salle du personnel (Open Area / Staff Room)","floor":"RDC","floorIndex":0,"tags":["open-site","vertical","hard-breach"]},{"id":"bank-tellers","name":"Guichets / Archives","full":"Guichets / Archives (Tellers' Office / Archives)","floor":"RDC","floorIndex":0,"tags":["hard-breach","long-lines"]},{"id":"bank-ceo","name":"Bureau du PDG / Salon exécutif","full":"Bureau du PDG / Salon exécutif (CEO Office / Executive Lounge)","floor":"Étage 1","floorIndex":1,"tags":["vertical","hard-breach","long-lines"]}]},{"id":"border","name":"Border","nameFr":"Frontière","pool":"ranked","sites":[{"id":"border-armory","name":"Armurerie / Archives","full":"Armurerie / Archives (Armory Lockers / Archives)","floor":"Étage 1","floorIndex":1,"tags":["hard-breach","tight-corners"]},{"id":"border-workshop","name":"Atelier / Ventilation","full":"Atelier / Salle de ventilation (Workshop / Ventilation Room)","floor":"RDC","floorIndex":0,"tags":["vertical","long-lines"]},{"id":"border-customs","name":"Inspection douanière / Réserve","full":"Inspection douanière / Réserve (Customs Inspection / Supply Room)","floor":"RDC","floorIndex":0,"tags":["exterior-walls","hard-breach"]},{"id":"border-tellers","name":"Guichets / Salle de bain","full":"Guichets / Salle de bain (Tellers / Bathroom)","floor":"RDC","floorIndex":0,"tags":["tight-corners","roam-heavy"]}]},{"id":"calypso-casino","name":"Calypso Casino","nameFr":"Casino Calypso","pool":"ranked","sites":[{"id":"calypso-cigars","name":"Salle des cigares / Piscine","full":"Salle des cigares / Piscine (Cigar Room / Pool)","floor":"Étage 1","floorIndex":1,"tags":["balcony","vertical"]},{"id":"calypso-blackjack","name":"Blackjack / Poker","full":"Blackjack / Poker","floor":"RDC","floorIndex":0,"tags":["open-site","long-lines"]},{"id":"calypso-bar","name":"Bar / Paris","full":"Bar / Salle des paris (Bar / Betting)","floor":"RDC","floorIndex":0,"tags":["exterior-walls","tight-corners"]},{"id":"calypso-cctv","name":"CCTV / Guichet du coffre","full":"CCTV / Guichet du coffre (CCTV / Vault Checkpoint)","floor":"Sous-sol","floorIndex":-1,"tags":["basement","hard-breach"]}]},{"id":"chalet","name":"Chalet","nameFr":"Chalet","pool":"ranked","sites":[{"id":"chalet-master","name":"Chambre principale / Bureau","full":"Chambre principale / Bureau (Master Bedroom / Office)","floor":"Étage 1","floorIndex":1,"tags":["vertical","long-lines"]},{"id":"chalet-bar","name":"Bar / Salle de jeux","full":"Bar / Salle de jeux (Bar / Gaming Room)","floor":"RDC","floorIndex":0,"tags":["vertical","open-site"]},{"id":"chalet-kitchen","name":"Salle à manger / Cuisine","full":"Salle à manger / Cuisine (Dining Room / Kitchen)","floor":"RDC","floorIndex":0,"tags":["hard-breach","long-lines"]},{"id":"chalet-wine","name":"Cave à vin / Garage motoneiges","full":"Cave à vin / Garage à motoneiges (Wine Cellar / Snowmobile Garage)","floor":"Sous-sol","floorIndex":-1,"tags":["basement","hard-breach"]}]},{"id":"clubhouse","name":"Clubhouse","nameFr":"Club-house","pool":"ranked","sites":[{"id":"clubhouse-gym","name":"Salle de sport / Chambre","full":"Salle de sport / Chambre (Gym / Bedroom)","floor":"Étage 1","floorIndex":1,"tags":["hard-breach","vertical"]},{"id":"clubhouse-cctv","name":"CCTV / Caisse","full":"CCTV / Caisse (CCTV Room / Cash Room)","floor":"Étage 1","floorIndex":1,"tags":["vertical","exterior-walls"]},{"id":"clubhouse-bar","name":"Bar / Réserve","full":"Bar / Réserve (Bar / Stock Room)","floor":"RDC","floorIndex":0,"tags":["open-site","roam-heavy"]},{"id":"clubhouse-church","name":"Église / Armurerie","full":"Église / Armurerie (Church / Arsenal Room)","floor":"Sous-sol","floorIndex":-1,"tags":["basement","hard-breach"]}]},{"id":"coastline","name":"Coastline","nameFr":"Littoral","pool":"ranked","sites":[{"id":"coastline-theater","name":"Théâtre / Penthouse","full":"Théâtre / Penthouse (Theater / Penthouse)","floor":"Étage 1","floorIndex":1,"tags":["exterior-walls","long-lines"]},{"id":"coastline-hookah","name":"Chicha / Billard","full":"Salon chicha / Salle de billard (Hookah Lounge / Billiards Room)","floor":"Étage 1","floorIndex":1,"tags":["balcony","vertical"]},{"id":"coastline-bluebar","name":"Bar bleu / Bar Sunrise","full":"Bar bleu / Bar Sunrise (Blue Bar / Sunrise Bar)","floor":"RDC","floorIndex":0,"tags":["exterior-walls","tight-corners"]},{"id":"coastline-kitchen","name":"Cuisine / Entrée de service","full":"Cuisine / Entrée de service (Kitchen / Service Entrance)","floor":"RDC","floorIndex":0,"tags":["vertical","hard-breach"]}]},{"id":"consulate","name":"Consulate","nameFr":"Consulat","pool":"ranked","sites":[{"id":"consulate-meeting","name":"Salle de réunion / Bureau du consul","full":"Salle de réunion / Bureau du consul (Meeting Room / Consulate Office)","floor":"Étage 1","floorIndex":1,"tags":["vertical","hard-breach"]},{"id":"consulate-piano","name":"Salle de piano / Exposition","full":"Salle de piano / Salle d'exposition (Piano Room / Exposition Room)","floor":"RDC","floorIndex":0,"tags":["vertical","long-lines"]},{"id":"consulate-tellers","name":"Guichets / Serveurs","full":"Guichets / Serveurs (Tellers / Servers)","floor":"RDC","floorIndex":0,"tags":["hard-breach","tight-corners"]},{"id":"consulate-cafeteria","name":"Cafétéria / Garage","full":"Cafétéria / Garage (Cafeteria / Garage)","floor":"Sous-sol","floorIndex":-1,"tags":["basement","garage","hard-breach"]}]},{"id":"fortress","name":"Fortress","nameFr":"Forteresse","pool":"ranked","sites":[{"id":"fortress-commander","name":"Bureau du commandant / Salle de bain","full":"Bureau du commandant / Salle de bain (Commander's Office / Bathroom)","floor":"Étage 1","floorIndex":1,"tags":["vertical","hard-breach"]},{"id":"fortress-dormitory","name":"Dortoir / Salle de jeux","full":"Dortoir / Salle de jeux (Dormitory / Games Room)","floor":"Étage 1","floorIndex":1,"tags":["tight-corners","roam-heavy"]},{"id":"fortress-waiting","name":"Salle d'attente / Cafétéria","full":"Salle d'attente / Cafétéria (Waiting Room / Cafeteria)","floor":"RDC","floorIndex":0,"tags":["hard-breach","vertical"]},{"id":"fortress-hammam","name":"Hammam / Salon","full":"Hammam / Salon (Hammam / Sitting Room)","floor":"RDC","floorIndex":0,"tags":["tight-corners","long-lines"]}]},{"id":"kafe","name":"Kafe Dostoyevsky","nameFr":"Café Dostoïevski","pool":"ranked","sites":[{"id":"kafe-cocktail","name":"Salon cocktails / Bar","full":"Salon cocktails / Bar (Cocktail Lounge / Bar)","floor":"Étage 2","floorIndex":2,"tags":["vertical","exterior-walls"]},{"id":"kafe-fireplace","name":"Salle de la cheminée / Salle minière","full":"Salle de la cheminée / Salle minière (Fireplace Hall / Mining Room)","floor":"Étage 1","floorIndex":1,"tags":["vertical","hard-breach"]},{"id":"kafe-reading","name":"Salle de lecture / Cheminée","full":"Salle de lecture / Salle de la cheminée (Reading Room / Fireplace Hall)","floor":"Étage 1","floorIndex":1,"tags":["long-lines","vertical"]},{"id":"kafe-kitchen","name":"Service cuisine / Cuisine","full":"Service cuisine / Cuisine (Kitchen Service / Kitchen Cooking)","floor":"RDC","floorIndex":0,"tags":["hard-breach","tight-corners"]}]},{"id":"kanal","name":"Kanal","nameFr":"Canal","pool":"ranked","sites":[{"id":"kanal-server","name":"Salle serveurs / Radio","full":"Salle serveurs / Radio (Server Room / Radar Room)","floor":"Étage 1","floorIndex":1,"tags":["vertical","hard-breach"]},{"id":"kanal-security","name":"Salle de sécurité / Cartes","full":"Salle de sécurité / Salle des cartes (Security Room / Maps Room)","floor":"RDC","floorIndex":0,"tags":["long-lines","tight-corners"]},{"id":"kanal-coastguard","name":"Réunion garde-côtes / Salon","full":"Salle de réunion garde-côtes / Salon (Coast Guard Meeting Room / Lounge)","floor":"RDC","floorIndex":0,"tags":["exterior-walls","hard-breach"]},{"id":"kanal-supply","name":"Réserve / Kayaks","full":"Réserve / Kayaks (Supply Room / Kayaks)","floor":"Sous-sol","floorIndex":-1,"tags":["basement","hard-breach"]}]},{"id":"lair","name":"Lair","nameFr":"L'Antre","pool":"ranked","sites":[{"id":"lair-master","name":"Bureau principal / Salle R6","full":"Bureau principal / Salle R6 (Master Office / R6 Room)","floor":"Étage 1","floorIndex":1,"tags":["vertical","hard-breach"]},{"id":"lair-bunks","name":"Couchettes / Briefing","full":"Couchettes / Salle de briefing (Bunks / Briefing)","floor":"RDC","floorIndex":0,"tags":["tight-corners","vertical"]},{"id":"lair-armory","name":"Armurerie / Entretien des armes","full":"Armurerie / Entretien des armes (Armory / Weapon Maintenance)","floor":"RDC","floorIndex":0,"tags":["long-lines","roam-heavy"]},{"id":"lair-lab","name":"Labo / Support labo","full":"Labo / Support labo (Lab / Lab Support)","floor":"Sous-sol","floorIndex":-1,"tags":["basement","hard-breach"]}]},{"id":"nighthaven","name":"Nighthaven Labs","nameFr":"Labos Nighthaven","pool":"ranked","sites":[{"id":"nighthaven-command","name":"Centre de commandement / Serveurs","full":"Centre de commandement / Serveurs (Command Center / Servers)","floor":"Étage 1","floorIndex":1,"tags":["vertical","hard-breach"]},{"id":"nighthaven-kitchen","name":"Cuisine / Cafétéria","full":"Cuisine / Cafétéria (Kitchen / Cafeteria)","floor":"RDC","floorIndex":0,"tags":["exterior-walls","hard-breach"]},{"id":"nighthaven-control","name":"Salle de contrôle / Stockage","full":"Salle de contrôle / Stockage (Control Room / Storage)","floor":"RDC","floorIndex":0,"tags":["tight-corners","long-lines"]},{"id":"nighthaven-tank","name":"Réservoir / Assemblage","full":"Réservoir / Assemblage (Tank / Assembly)","floor":"Sous-sol","floorIndex":-1,"tags":["basement","hard-breach"]}]},{"id":"oregon","name":"Oregon","nameFr":"Oregon","pool":"ranked","sites":[{"id":"oregon-dorms","name":"Dortoirs des enfants / Hall principal","full":"Dortoirs des enfants / Hall principal (Kids' Dorms / Dorms Main Hall)","floor":"Étage 1","floorIndex":1,"tags":["vertical","hard-breach"]},{"id":"oregon-kitchen","name":"Cuisine / Réfectoire","full":"Cuisine / Réfectoire (Kitchen / Dining Hall)","floor":"RDC","floorIndex":0,"tags":["vertical","exterior-walls"]},{"id":"oregon-meeting","name":"Salle de réunion / Cuisine","full":"Salle de réunion / Cuisine (Meeting Hall / Kitchen)","floor":"RDC","floorIndex":0,"tags":["hard-breach","tight-corners"]},{"id":"oregon-laundry","name":"Buanderie / Réserve","full":"Buanderie / Réserve (Laundry Room / Supply Room)","floor":"Sous-sol","floorIndex":-1,"tags":["basement","hard-breach"]}]},{"id":"outback","name":"Outback","nameFr":"Arrière-pays","pool":"ranked","sites":[{"id":"outback-piano","name":"Salle de piano / Buanderie","full":"Salle de piano / Buanderie (Piano Room / Laundry)","floor":"Étage 1","floorIndex":1,"tags":["vertical","roam-heavy"]},{"id":"outback-party","name":"Salle des fêtes / Bureau","full":"Salle des fêtes / Bureau (Party Room / Office)","floor":"Étage 1","floorIndex":1,"tags":["balcony","exterior-walls"]},{"id":"outback-bedrooms","name":"Chambre verte / Chambre rouge","full":"Chambre verte / Chambre rouge (Green Bedroom / Red Bedroom)","floor":"RDC","floorIndex":0,"tags":["tight-corners","hard-breach"]},{"id":"outback-mechanic","name":"Atelier mécanique / Cuisine","full":"Atelier mécanique / Cuisine (Mechanic Shop / Kitchen)","floor":"RDC","floorIndex":0,"tags":["garage","long-lines"]}]},{"id":"villa","name":"Villa","nameFr":"Villa","pool":"ranked","sites":[{"id":"villa-aviator","name":"Salle de l'aviateur / Salle de jeux","full":"Salle de l'aviateur / Salle de jeux (Aviator Room / Games Room)","floor":"Étage 1","floorIndex":1,"tags":["vertical","balcony"]},{"id":"villa-trophy","name":"Salle des trophées / Statuaire","full":"Salle des trophées / Statuaire (Trophy Room / Statuary Room)","floor":"Étage 1","floorIndex":1,"tags":["exterior-walls","long-lines"]},{"id":"villa-dining","name":"Salle à manger / Cuisine","full":"Salle à manger / Cuisine (Dining Room / Kitchen)","floor":"RDC","floorIndex":0,"tags":["vertical","hard-breach"]},{"id":"villa-art","name":"Réserve d'art / Ancien bureau","full":"Réserve d'art / Ancien bureau (Art Storage / Old Office)","floor":"Sous-sol","floorIndex":-1,"tags":["basement","hard-breach"]}]},{"id":"emerald-plains","name":"Emerald Plains","nameFr":"Plaines d'Émeraude","pool":"quick","sites":[{"id":"emerald-administration","name":"Administration / Bureau du PDG","full":"Administration / Bureau du PDG (Administration / CEO Office)","floor":"Étage 1","floorIndex":1,"tags":["vertical","hard-breach"]},{"id":"emerald-gallery","name":"Galerie privée / Réunion","full":"Galerie privée / Salle de réunion (Private Gallery / Meeting)","floor":"Étage 1","floorIndex":1,"tags":["balcony","long-lines"]},{"id":"emerald-bar","name":"Bar / Salon","full":"Bar / Salon (Bar / Lounge)","floor":"RDC","floorIndex":0,"tags":["exterior-walls","open-site"]},{"id":"emerald-dining","name":"Salle à manger / Cuisine","full":"Salle à manger / Cuisine (Dining / Kitchen)","floor":"RDC","floorIndex":0,"tags":["vertical","hard-breach"]}]},{"id":"favela","name":"Favela","nameFr":"Favela","pool":"quick","sites":[{"id":"favela-methlab","name":"Labo de méth / Conditionnement","full":"Labo de méth / Salle de conditionnement (Meth Lab / Packaging Room)","floor":"Étage 2","floorIndex":2,"tags":["tight-corners","vertical"]},{"id":"favela-football","name":"Bureau du foot / Chambre du foot","full":"Bureau du football / Chambre du football (Football Office / Football Bedroom)","floor":"Étage 1","floorIndex":1,"tags":["vertical","exterior-walls"]},{"id":"favela-aunt","name":"Chambre de la tante / Appartement","full":"Chambre de la tante / Appartement de la tante (Aunt's Bedroom / Aunt's Apartment)","floor":"Étage 1","floorIndex":1,"tags":["tight-corners","roam-heavy"]},{"id":"favela-bikers","name":"Appartement des bikers / Chambre","full":"Appartement des bikers / Chambre des bikers (Biker's Apartment / Biker's Bedroom)","floor":"RDC","floorIndex":0,"tags":["exterior-walls","garage"]}]},{"id":"hereford","name":"Hereford Base","nameFr":"Base Hereford","pool":"quick","sites":[{"id":"hereford-ammo","name":"Stock de munitions / Tracteurs","full":"Stock de munitions / Stock de tracteurs (Ammo Storage / Tractor Storage)","floor":"Étage 2","floorIndex":2,"tags":["vertical","hard-breach"]},{"id":"hereford-master","name":"Chambre principale / Chambre des enfants","full":"Chambre principale / Chambre des enfants (Master Bedroom / Kids Room)","floor":"Étage 1","floorIndex":1,"tags":["balcony","vertical"]},{"id":"hereford-kitchen","name":"Cuisine / Salle à manger","full":"Cuisine / Salle à manger (Kitchen / Dining Room)","floor":"RDC","floorIndex":0,"tags":["hard-breach","tight-corners"]},{"id":"hereford-brewery","name":"Brasserie / Fermentation","full":"Brasserie / Cuve de fermentation (Brewery / Fermentation Chamber)","floor":"Sous-sol","floorIndex":-1,"tags":["basement","hard-breach"]}]},{"id":"house","name":"House","nameFr":"Maison","pool":"quick","sites":[{"id":"house-pink","name":"Chambre rose / Salle des voitures","full":"Chambre rose / Salle des voitures (Pink Room / Car Room)","floor":"Étage 1","floorIndex":1,"tags":["tight-corners","vertical"]},{"id":"house-master","name":"Chambre principale / Voitures","full":"Chambre principale / Salle des voitures (Master Bedroom / Car Room)","floor":"Étage 1","floorIndex":1,"tags":["balcony","exterior-walls"]},{"id":"house-tv","name":"Salle TV / Salle de musique","full":"Salle TV / Salle de musique (TV Room / Music Room)","floor":"RDC","floorIndex":0,"tags":["open-site","hard-breach"]},{"id":"house-gym","name":"Salle de sport / Garage","full":"Salle de sport / Garage (Gym / Garage)","floor":"Sous-sol","floorIndex":-1,"tags":["basement","garage"]}]},{"id":"plane","name":"Presidential Plane","nameFr":"Avion présidentiel","pool":"quick","sites":[{"id":"plane-office","name":"Bureau exécutif / Réunion","full":"Bureau exécutif / Salle de réunion (Executive Office / Meeting Room)","floor":"Étage 1","floorIndex":1,"tags":["tight-corners","long-lines"]},{"id":"plane-bedroom","name":"Chambre exécutive / Personnel","full":"Chambre exécutive / Section du personnel (Executive Bedroom / Staff Section)","floor":"Étage 1","floorIndex":1,"tags":["tight-corners","vertical"]},{"id":"plane-cargo","name":"Soute à cargaison / Bagages","full":"Soute à cargaison / Soute à bagages (Cargo Hold / Luggage Hold)","floor":"RDC","floorIndex":0,"tags":["garage","hard-breach"]}]},{"id":"skyscraper","name":"Skyscraper","nameFr":"Gratte-ciel","pool":"quick","sites":[{"id":"skyscraper-tea","name":"Salon de thé / Karaoké","full":"Salon de thé / Karaoké (Tea Room / Karaoke)","floor":"Étage 1","floorIndex":1,"tags":["exterior-walls","balcony"]},{"id":"skyscraper-office","name":"Bureau de travail / Exposition","full":"Bureau de travail / Salle d'exposition (Work Office / Exhibition)","floor":"Étage 1","floorIndex":1,"tags":["long-lines","vertical"]},{"id":"skyscraper-bbq","name":"BBQ / Cuisine","full":"BBQ / Cuisine (BBQ / Kitchen)","floor":"RDC","floorIndex":0,"tags":["exterior-walls","tight-corners"]},{"id":"skyscraper-bedroom","name":"Chambre / Salle de bain","full":"Chambre / Salle de bain (Bedroom / Bathroom)","floor":"RDC","floorIndex":0,"tags":["tight-corners","roam-heavy"]}]},{"id":"theme-park","name":"Theme Park","nameFr":"Parc d'attractions","pool":"quick","sites":[{"id":"themepark-initiation","name":"Salle d'initiation / Bureau","full":"Salle d'initiation / Bureau (Initiation Room / Office)","floor":"Étage 1","floorIndex":1,"tags":["vertical","hard-breach"]},{"id":"themepark-bunk","name":"Couchettes / Crèche","full":"Couchettes / Crèche (Bunk / Day Care)","floor":"Étage 1","floorIndex":1,"tags":["tight-corners","roam-heavy"]},{"id":"themepark-armory","name":"Armurerie / Salle du trône","full":"Armurerie / Salle du trône (Armory / Throne Room)","floor":"RDC","floorIndex":0,"tags":["exterior-walls","hard-breach"]},{"id":"themepark-lab","name":"Labo / Stockage","full":"Labo / Stockage (Lab / Storage)","floor":"RDC","floorIndex":0,"tags":["tight-corners","vertical"]}]},{"id":"tower","name":"Tower","nameFr":"La Tour","pool":"quick","sites":[{"id":"tower-giftshop","name":"Boutique / Lanternes","full":"Boutique de souvenirs / Salle des lanternes (Gift Shop / Lantern Room)","floor":"Étage 1","floorIndex":1,"tags":["exterior-walls","balcony"]},{"id":"tower-exhibit","name":"Exposition / Centre médias","full":"Salle d'exposition / Centre médias (Exhibit Room / Media Center)","floor":"Étage 1","floorIndex":1,"tags":["long-lines","vertical"]},{"id":"tower-tea","name":"Salon de thé / Bar","full":"Salon de thé / Bar (Tea Room / Bar)","floor":"RDC","floorIndex":0,"tags":["tight-corners","open-site"]},{"id":"tower-restaurant","name":"Restaurant / Salle des oiseaux","full":"Restaurant / Salle des oiseaux (Restaurant / Bird Room)","floor":"RDC","floorIndex":0,"tags":["exterior-walls","long-lines"]}]},{"id":"yacht","name":"Yacht","nameFr":"Yacht","pool":"quick","sites":[{"id":"yacht-cockpit","name":"Cockpit / Salle des cartes","full":"Cockpit / Salle des cartes (Cockpit / Maps Room)","floor":"Étage 3","floorIndex":3,"tags":["tight-corners","vertical"]},{"id":"yacht-engine","name":"Contrôle moteur / Cuisine","full":"Contrôle moteur / Cuisine (Engine Control / Kitchen)","floor":"Étage 1","floorIndex":1,"tags":["tight-corners","hard-breach"]},{"id":"yacht-cafeteria","name":"Cafétéria / Dortoir équipage","full":"Cafétéria / Dortoir de l'équipage (Cafeteria / Staff Dormitory)","floor":"Étage 1","floorIndex":1,"tags":["long-lines","roam-heavy"]},{"id":"yacht-server","name":"Salle serveurs / Stockage moteur","full":"Salle serveurs / Stockage moteur (Server Room / Engine Storage)","floor":"RDC","floorIndex":0,"tags":["hard-breach","garage"]}]}];
+        const MAP_PLANS = {"bank":["bank-1.webp","bank-2.webp","bank-3.webp","bank-4.webp"],"border":["border-1.webp","border-2.webp","border-3.webp"],"calypso-casino":["calypso-casino-1.webp","calypso-casino-2.webp","calypso-casino-3.webp","calypso-casino-4.webp"],"chalet":["chalet-1.webp","chalet-2.webp","chalet-3.webp","chalet-4.webp"],"clubhouse":["clubhouse-1.webp","clubhouse-2.webp","clubhouse-3.webp","clubhouse-4.webp"],"coastline":["coastline-1.webp","coastline-2.webp","coastline-3.webp"],"consulate":["consulate-1.webp","consulate-2.webp","consulate-3.webp","consulate-4.webp"],"emerald-plains":["emerald-plains-1.webp","emerald-plains-2.webp","emerald-plains-3.webp"],"favela":["favela-1.webp","favela-2.webp","favela-3.webp","favela-4.webp","favela-5.webp"],"fortress":["fortress-1.webp","fortress-2.webp","fortress-3.webp"],"hereford":["hereford-1.webp","hereford-2.webp","hereford-3.webp","hereford-4.webp","hereford-5.webp"],"house":["house-1.webp","house-2.webp","house-3.webp","house-4.webp"],"kafe":["kafe-1.webp","kafe-2.webp","kafe-3.webp","kafe-4.webp"],"kanal":["kanal-1.webp","kanal-2.webp","kanal-3.webp","kanal-4.webp","kanal-5.webp"],"lair":["lair-1.webp","lair-2.webp","lair-3.webp","lair-4.webp"],"nighthaven":["nighthaven-1.webp","nighthaven-2.webp","nighthaven-3.webp","nighthaven-4.webp"],"oregon":["oregon-1.webp","oregon-2.webp","oregon-3.webp","oregon-4.webp","oregon-5.webp"],"outback":["outback-1.webp","outback-2.webp","outback-3.webp"],"plane":["plane-1.webp","plane-2.webp","plane-3.webp","plane-4.webp"],"skyscraper":["skyscraper-1.webp","skyscraper-2.webp","skyscraper-3.webp"],"theme-park":["theme-park-1.webp","theme-park-2.webp","theme-park-3.webp"],"tower":["tower-1.webp","tower-2.webp","tower-3.webp","tower-4.webp"],"villa":["villa-1.webp","villa-2.webp","villa-3.webp","villa-4.webp","villa-5.webp"],"yacht":["yacht-1.webp","yacht-2.webp","yacht-3.webp","yacht-4.webp","yacht-5.webp"]};
         const BP_SIDE_LABEL = { attack: 'Attaque', defense: 'Défense' };
         const BP_STORE_KEY = 'siegeBpStrategiesV1';
 
@@ -3513,21 +3534,29 @@
             return;
           }
 
+          // Ordre officiel des bomb sites : du plus haut au plus bas.
+          const ordered = (map) => [...map.sites].sort((a, b) => (b.floorIndex - a.floorIndex) || a.name.localeCompare(b.name));
+
           box.innerHTML = maps.map((map) => {
-            const sites = map.sites.map((site) => {
+            const plansForMap = MAP_PLANS[map.id] || [];
+            const sites = ordered(map).map((site) => {
               const done = bpCache[bpId(map.id, site.id, bpSide)] ? '<span class="bp-dot" title="Stratégie déjà générée"></span>' : '';
               return '<button class="bp-chip" type="button" data-bp-map="' + map.id + '" data-bp-site="' + site.id + '">' +
                 '<span class="bp-chip-main">' + escapeHtml(site.name) + done + '</span>' +
                 '<span class="bp-chip-floor">' + escapeHtml(site.floor) + '</span>' +
               '</button>';
             }).join('');
-            return '<article class="panel map-card">' +
-              '<header class="map-card-head">' +
-                '<div><h2>' + escapeHtml(map.nameFr || map.name) + '</h2><span class="map-en">' + escapeHtml(map.name) + '</span></div>' +
-                '<span class="map-pool ' + map.pool + '">' + (map.pool === 'ranked' ? 'Classée' : 'Hors rotation') + '</span>' +
-              '</header>' +
-              '<div class="bp-chips">' + sites + '</div>' +
-            '</article>';
+            return '<details class="season-card map-accordion-card">' +
+              '<summary>' +
+                '<span class="season-tag">' + escapeHtml(map.name.toLowerCase().slice(0, 7).toUpperCase()) + '</span>' +
+                '<div class="season-head"><h3>' + escapeHtml(map.nameFr || map.name) + '</h3>' +
+                  '<span class="season-date">' + escapeHtml(map.name) + ' · ' + (map.pool === 'ranked' ? 'rotation classée' : 'hors rotation') + ' · ' + plansForMap.length + ' plan' + (plansForMap.length > 1 ? 's' : '') + '</span>' +
+                '</div>' +
+                '<span class="season-ops">' + map.sites.length + ' BP</span>' +
+                '<span class="season-caret" aria-hidden="true"></span>' +
+              '</summary>' +
+              '<div class="season-body"><div class="bp-chips">' + sites + '</div></div>' +
+            '</details>';
           }).join('');
         }
 
@@ -3588,6 +3617,7 @@
           const site = findBpSite(map, siteId);
           if (!map || !site) return;
           bpCurrent = { mapId, siteId, map, site };
+          bpPlanIndex = 0;
           switchView('bp');
           renderBpView();
 
@@ -3604,6 +3634,23 @@
           }
         }
 
+        function bpPlansFor(mapId) {
+          return MAP_PLANS[mapId] || [];
+        }
+
+        function mapHasBasement(map) {
+          return map.sites.some((site) => site.floorIndex < 0);
+        }
+
+        function defaultPlanIndex(map, site) {
+          const list = bpPlansFor(map.id);
+          if (!list.length) return 0;
+          const offset = mapHasBasement(map) ? 2 : 1;
+          return Math.max(1, Math.min(list.length, site.floorIndex + offset));
+        }
+
+        let bpPlanIndex = 0;
+
         function renderBpView() {
           if (!bpCurrent) return;
           const { map, site } = bpCurrent;
@@ -3616,11 +3663,12 @@
           paintSideSwitch();
 
           const cached = bpCache[bpId(map.id, site.id, bpSide)] || null;
-          const planButton = $('bpGeneratePlan');
-          const status = $('bpStatus');
+          if (!bpPlanIndex) bpPlanIndex = (cached && cached.plan && cached.plan.planIndex) || defaultPlanIndex(map, site);
 
           renderBpOutput(cached);
 
+          const planButton = $('bpGeneratePlan');
+          const status = $('bpStatus');
           if (planButton) planButton.disabled = !cached || !cached.strategy;
           if (status) {
             status.textContent = cached && cached.strategy
@@ -3632,16 +3680,72 @@
         function renderBpOutput(cached) {
           const out = $('bpOutput');
           if (!out) return;
+
+          const { map, site } = bpCurrent;
+          const planList = bpPlansFor(map.id);
+          const planFile = planList[bpPlanIndex - 1] ? 'assets/maps/' + planList[bpPlanIndex - 1] : '';
+          const planFigure = planList.length
+            ? '<figure class="bp-map">' +
+                (planList.length > 1
+                  ? '<div class="bp-map-tabs" role="tablist" aria-label="Étages">' + planList.map((plan, index) => {
+                      const number = index + 1;
+                      return '<button class="bp-map-tab' + (number === bpPlanIndex ? ' is-active' : '') + '" type="button" role="tab" aria-selected="' + (number === bpPlanIndex) + '" data-plan="' + number + '">Vue ' + number + '</button>';
+                    }).join('') + '</div>'
+                  : '') +
+                '<div class="bp-map-stage">' +
+                  '<img class="bp-map-img" id="bpPlanImage" src="' + (planFile ? planFile : '') + '" alt="Plan officiel — ' + escapeHtml((map.nameFr || map.name) + ' ' + site.name) + '" />' +
+                  '<svg class="bp-map-overlay" id="bpPlanOverlay" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Annotations tactiques"></svg>' +
+                  (planFile ? '' : '<div class="bp-map-missing">Plan indisponible pour cette carte.</div>') +
+                '</div>' +
+                '<figcaption class="bp-map-caption">Plan officiel Ubisoft · ' + escapeHtml(map.name) + ' — vue ' + bpPlanIndex + ' sur ' + planList.length + '. Vérifie la vue si l’étage ne correspond pas.</figcaption>' +
+              '</figure>'
+            : '';
+
           if (!cached || !cached.strategy) {
-            out.innerHTML = '<div class="panel bp-empty">' +
+            out.innerHTML = planFigure + '<div class="panel bp-empty">' +
               '<h2>Rien de généré pour ce site</h2>' +
-              '<p class="muted">Clique sur « Générer la stratégie » : le modèle reçoit la carte, le site et le côté, puis renvoie des points concrets — renforts, électricité, rotations, positions, lignes. Ensuite « Générer le plan » produit le vu du dessus annoté.</p>' +
-              '<p class="muted small">Il faut une clé API configurée (clé Google AI Studio / Gemini ou un autre fournisseur).</p>' +
+              '<p class="muted">Le plan officiel de l’étage est envoyé au modèle avec le contexte (carte, site, côté). Il renvoie la stratégie, puis une seconde passe annote ce même plan : power positions, zones mortelles, default plant, axes de push.</p>' +
+              '<p class="muted small">Il faut une clé API configurée (Google AI Studio / Gemini ou un autre fournisseur).</p>' +
             '</div>';
+            wirePlanTabs();
             return;
           }
 
-          out.innerHTML = strategyMarkup(cached.strategy, cached.meta) + planMarkup(cached.plan, cached.planMeta);
+          out.innerHTML = planFigure + strategyMarkup(cached.strategy, cached.meta) + planMarkup(cached.plan, cached.planMeta);
+          wirePlanTabs();
+          paintPlanOverlay(cached.plan, planFile);
+        }
+
+        function wirePlanTabs() {
+          const tabs = document.querySelector('.bp-map-tabs');
+          if (!tabs || tabs.dataset.wired) return;
+          tabs.dataset.wired = '1';
+          tabs.addEventListener('click', (event) => {
+            const button = event.target.closest('[data-plan]');
+            if (!button) return;
+            bpPlanIndex = Number(button.dataset.plan);
+            const cached = bpCache[bpId(bpCurrent.map.id, bpCurrent.site.id, bpSide)] || null;
+            renderBpOutput(cached);
+          });
+        }
+
+        function paintPlanOverlay(plan, planFile) {
+          const svg = $('bpPlanOverlay');
+          const img = $('bpPlanImage');
+          if (!svg || !img) return;
+          const draw = () => {
+            const w = img.naturalWidth || 960;
+            const h = img.naturalHeight || 540;
+            svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+            svg.setAttribute('preserveAspectRatio', 'none');
+            const usable = plan && plan.planIndex === bpPlanIndex ? plan : null;
+            svg.innerHTML = planSvg(usable, w, h);
+          };
+          if (img.complete && img.naturalWidth) draw();
+          else {
+            img.addEventListener('load', draw, { once: true });
+            img.addEventListener('error', () => { svg.innerHTML = ''; }, { once: true });
+          }
         }
 
         function strategyMarkup(strategy, meta) {
@@ -3667,19 +3771,18 @@
         }
 
         function planMarkup(plan) {
-          if (!plan || !plan.rooms) {
+          if (!plan || !plan.zones) {
             return '<article class="panel bp-plan bp-plan-empty">' +
-              '<h2>Plan vu du dessus</h2>' +
-              '<p class="muted">Pas encore de plan. Clique sur « Générer le plan » : l’IA réutilise la stratégie ci-dessus pour dessiner l’étage (murs, positions, zones dangereuses, axes).</p>' +
+              '<h2>Annotations du plan</h2>' +
+              '<p class="muted">Pas encore d’annotations. Clique sur « Générer le plan » : le modèle relit la stratégie et place ses zones, flèches et repères sur le plan officiel ci-dessus.</p>' +
             '</article>';
           }
-          const floorLabel = plan.floor ? '<span class="bp-plan-floor">' + escapeHtml(plan.floor) + '</span>' : '';
           const notes = (plan.notes || []).length
             ? '<ul class="bp-plan-notes">' + plan.notes.map((note) => '<li>' + escapeHtml(note) + '</li>').join('') + '</ul>'
             : '';
+          const stamp = plan.floor ? '<span class="bp-plan-floor">' + escapeHtml(plan.floor) + '</span>' : '';
           return '<article class="panel bp-plan">' +
-            '<div class="bp-plan-head"><h2>Plan vu du dessus</h2>' + floorLabel + '</div>' +
-            planSvg(plan) +
+            '<div class="bp-plan-head"><h2>Annotations du plan</h2>' + stamp + '</div>' +
             planLegend() +
             notes +
           '</article>';
@@ -3689,69 +3792,70 @@
           site: '#e11d2e',
           power: '#22c55e',
           danger: '#f59e0b',
+          plant: '#a855f7',
+          path: '#fb7185',
           cover: '#64748b',
-          neutral: '#94a3b8',
-          reinforce: '#38bdf8',
-          soft: '#475569',
-          arrow: '#fb7185',
+          marker: '#38bdf8',
         };
 
-        function planSvg(plan) {
-          const W = 100;
-          const H = 68;
-          const clamp = (value) => Math.max(0, Math.min(100, Number(value) || 0));
-          const rooms = (plan.rooms || []).map((room) => {
-            const kind = PLAN_COLORS[room.kind] ? room.kind : 'neutral';
-            const x = clamp(room.x);
-            const y = clamp(room.y);
-            const w = Math.max(3, Math.min(W - x, Number(room.w) || 10));
-            const h = Math.max(3, Math.min(H - y, Number(room.h) || 10));
-            const color = PLAN_COLORS[kind];
-            const fill = kind === 'site' ? 'rgba(225,29,46,0.26)' : kind === 'power' ? 'rgba(34,197,94,0.20)' : kind === 'danger' ? 'rgba(245,158,11,0.16)' : kind === 'cover' ? 'rgba(100,116,139,0.20)' : 'rgba(148,163,184,0.07)';
-            const label = String(room.name || '').slice(0, 26);
+        function planSvg(plan, width, height) {
+          const defs = '<defs>' +
+            '<marker id="bpArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">' +
+              '<path d="M0 0 L10 5 L0 10 z" fill="' + PLAN_COLORS.path + '" />' +
+            '</marker>' +
+          '</defs>';
+          if (!plan) return defs;
+
+          const px = (value) => (Number(value) / 100) * width;
+          const py = (value) => (Number(value) / 100) * height;
+
+          const zones = (plan.zones || []).map((zone) => {
+            const kind = PLAN_COLORS[zone.kind] ? zone.kind : 'site';
+            const points = (zone.points || []).map((point) => px(point[0]) + ',' + py(point[1])).join(' ');
+            if (!points) return '';
+            const fill = kind === 'site' ? 'rgba(225,29,46,0.26)' : kind === 'power' ? 'rgba(34,197,94,0.22)' : kind === 'danger' ? 'rgba(245,158,11,0.24)' : 'rgba(168,85,247,0.26)';
+            const cx = (zone.points || []).reduce((total, point) => total + Number(point[0]), 0) / Math.max(1, (zone.points || []).length);
+            const cy = (zone.points || []).reduce((total, point) => total + Number(point[1]), 0) / Math.max(1, (zone.points || []).length);
             return '<g>' +
-              '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="1.2" fill="' + fill + '" stroke="' + color + '" stroke-width="' + (kind === 'site' ? 1 : 0.45) + '" />' +
-              '<text x="' + (x + 1.2) + '" y="' + (y + 2.6) + '" font-size="1.75" fill="#e6ebf2" stroke="#0b0f14" stroke-width="0.35" paint-order="stroke" opacity="0.95">' + escapeHtml(label) + '</text>' +
+              '<polygon points="' + points + '" fill="' + fill + '" stroke="' + PLAN_COLORS[kind] + '" stroke-width="1.4" stroke-dasharray="5 3" vector-effect="non-scaling-stroke" opacity="0.95" />' +
+              (zone.label ? '<text x="' + px(cx) + '" y="' + py(cy) + '" text-anchor="middle" font-size="13" font-weight="600" fill="#fff" stroke="#0b0f14" stroke-width="3" paint-order="stroke">' + escapeHtml(String(zone.label).slice(0, 22)) + '</text>' : '') +
             '</g>';
           }).join('');
 
-          const walls = (plan.walls || []).map((wall) => {
-            const kind = wall.kind === 'reinforce' || wall.kind === 'soft' || wall.kind === 'breach' ? wall.kind : 'soft';
-            const color = kind === 'reinforce' ? PLAN_COLORS.reinforce : kind === 'breach' ? PLAN_COLORS.danger : PLAN_COLORS.soft;
-            return '<line x1="' + clamp(wall.x1) + '" y1="' + clamp(wall.y1) + '" x2="' + clamp(wall.x2) + '" y2="' + clamp(wall.y2) + '" stroke="' + color + '" stroke-width="' + (kind === 'reinforce' ? 0.9 : 0.55) + '" stroke-linecap="round" ' + (kind === 'breach' ? 'stroke-dasharray="1.6 1.2"' : '') + '/>';
-          }).join('');
-
           const arrows = (plan.arrows || []).map((arrow) => {
-            const x1 = clamp(arrow.x1);
-            const y1 = clamp(arrow.y1);
-            const x2 = clamp(arrow.x2);
-            const y2 = clamp(arrow.y2);
-            const label = arrow.label ? '<text x="' + ((x1 + x2) / 2 + 0.8) + '" y="' + ((y1 + y2) / 2 - 1) + '" font-size="1.9" fill="' + PLAN_COLORS.arrow + '">' + escapeHtml(String(arrow.label).slice(0, 18)) + '</text>' : '';
-            return '<g><line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + PLAN_COLORS.arrow + '" stroke-width="0.7" marker-end="url(#bpArrow)" opacity="0.95" />' + label + '</g>';
+            const from = arrow.from || [arrow.x1, arrow.y1];
+            const to = arrow.to || [arrow.x2, arrow.y2];
+            const midX = (px(from[0]) + px(to[0])) / 2;
+            const midY = (py(from[1]) + py(to[1])) / 2;
+            return '<g>' +
+              '<line x1="' + px(from[0]) + '" y1="' + py(from[1]) + '" x2="' + px(to[0]) + '" y2="' + py(to[1]) + '" stroke="' + PLAN_COLORS.path + '" stroke-width="2.6" marker-end="url(#bpArrow)" vector-effect="non-scaling-stroke" opacity="0.95" />' +
+              (arrow.label ? '<text x="' + midX + '" y="' + (midY - 6) + '" text-anchor="middle" font-size="12" fill="' + PLAN_COLORS.path + '" stroke="#0b0f14" stroke-width="2.6" paint-order="stroke">' + escapeHtml(String(arrow.label).slice(0, 18)) + '</text>' : '') +
+            '</g>';
           }).join('');
 
-          return '<svg class="bp-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Plan vu du dessus">' +
-            '<defs>' +
-              '<pattern id="bpGrid" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M4 0H0V4" fill="none" stroke="#1e2530" stroke-width="0.25" /></pattern>' +
-              '<marker id="bpArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="' + PLAN_COLORS.arrow + '" /></marker>' +
-            '</defs>' +
-            '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="#0b0f14" />' +
-            '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="url(#bpGrid)" opacity="0.55" />' +
-            rooms + walls + arrows +
-          '</svg>';
+          const markers = (plan.markers || []).map((marker) => {
+            const kind = PLAN_COLORS[marker.kind] ? marker.kind : 'marker';
+            return '<g>' +
+              '<circle cx="' + px(marker.x) + '" cy="' + py(marker.y) + '" r="6" fill="' + PLAN_COLORS[kind] + '" stroke="#0b0f14" stroke-width="1.6" />' +
+              (marker.label ? '<text x="' + (px(marker.x) + 9) + '" y="' + (py(marker.y) + 4) + '" font-size="12" fill="#e6ebf2" stroke="#0b0f14" stroke-width="2.6" paint-order="stroke">' + escapeHtml(String(marker.label).slice(0, 20)) + '</text>' : '') +
+            '</g>';
+          }).join('');
+
+          return defs + zones + arrows + markers;
         }
 
         function planLegend() {
           const entries = [
             ['site', 'Bomb site'],
             ['power', 'Power position'],
-            ['danger', 'Zone dangereuse'],
-            ['cover', 'Couvert / structure'],
-            ['reinforce', 'Mur à renforcer'],
-            ['arrow', 'Axe probable'],
+            ['danger', 'Zone mortelle'],
+            ['plant', 'Default plant'],
+            ['path', 'Axe de push / rotation'],
+            ['marker', 'Repère gadget'],
           ];
           return '<ul class="bp-legend">' + entries.map(([kind, label]) =>
-            '<li><span class="bp-swatch" style="background:' + PLAN_COLORS[kind] + '"></span>' + label + '</li>').join('') + '</ul>';
+            '<li><span class="bp-swatch" style="background:' + PLAN_COLORS[kind] + '"></span>' + label + '</li>').join('') +
+            '<li class="bp-legend-note">Coordonnées en % du plan officiel</li></ul>';
         }
 
         /* ---------- IA : deux appels distincts ---------- */
@@ -3788,25 +3892,25 @@
 
         function bpPlanPrompt(strategy) {
           return bpContext() + '\n\n' +
+            'Tu vois le plan officiel de l\'étage (vue du dessus, fournie en image). Repère les salles du bomb site sur ce plan.\n' +
             'Analyse déjà produite (à respecter) :\n' + JSON.stringify({
               verdict: strategy.verdict,
               sections: (strategy.sections || []).map((section) => section.title + ': ' + (section.items || []).slice(0, 4).join(' | ')),
             }) + '\n\n' +
-            'Dessine maintenant le plan vu du dessus de l\'étage du bomb site, en JSON strict, sur une grille 0-100 en X et 0-68 en Y ' +
-            '(origine en haut à gauche, Y vers le bas). Simplifie : uniquement les salles qui comptent, les murs porteurs ou renforçables, ' +
-            'les gros obstacles, aucun détail décoratif.\n' +
-            '{"floor":"nom de l\'étage",' +
-            '"rooms":[{"name":"Salle","x":10,"y":8,"w":24,"h":18,"kind":"site|power|danger|cover|neutral"}],' +
-            '"walls":[{"x1":10,"y1":8,"x2":34,"y2":8,"kind":"reinforce|soft|breach"}],' +
-            '"arrows":[{"x1":5,"y1":40,"x2":30,"y2":20,"label":"push"}],' +
-            '"notes":["2 à 4 repères de lecture du plan"]}\n\n' +
-            'Contraintes : 8 à 14 salles, aucune salle qui se chevauche franchement, kind "site" pour les 2 salles du bomb site, ' +
-            '"power" pour les positions fortes, "danger" pour les zones exposées ou mortelles, ' +
-            '3 à 6 flèches qui montrent les axes réels (' + (bpSide === 'defense' ? 'arrivées des attaquants, de l\'extérieur vers le site' : 'pushs et flancs de l\'attaque, de l\'extérieur vers le site') + '). ' +
-            'Réponds uniquement le JSON.';
+            'Annote CE plan, en JSON strict. Coordonnées en POURCENTAGE de l\'image : x de 0 (gauche) à 100 (droite), y de 0 (haut) à 100 (bas). ' +
+            'Pose chaque point sur la bonne pièce du plan visible, pas au hasard.\n' +
+            '{"floor":"nom de l\'étage lu sur le plan",' +
+            '"zones":[{"label":"Bureau du PDG","kind":"site","points":[[x,y],[x,y],[x,y],[x,y]]}],' +
+            '"arrows":[{"from":[x,y],"to":[x,y],"label":"push toit"}],' +
+            '"markers":[{"x":50,"y":40,"label":"Bandit","kind":"power"}],' +
+            '"notes":["2 à 4 repères de lecture"]}\n\n' +
+            'Contraintes : kind ∈ site | power | danger | plant. ' +
+            '4 à 8 zones (les 2 salles du BP en "site", 1 à 2 power positions, 2 à 3 zones mortelles, la default plant en "plant"), ' +
+            '4 à 7 flèches (' + (bpSide === 'defense' ? 'arrivées des attaquants depuis l\'extérieur vers le site' : 'pushs et flancs de l\'attaque vers le site') + '), ' +
+            '0 à 4 markers de gadgets. Polygones de 3 à 6 points, qui suivent les murs visibles. Réponds uniquement le JSON.';
         }
 
-        async function bpCallModel(system, prompt, maxTokens) {
+        async function bpCallModel(system, prompt, maxTokens, images) {
           const saved = savedConfig();
           if (!saved || !saved.model) {
             toast('Configure une clé et un modèle IA pour générer la stratégie.', true);
@@ -3827,8 +3931,9 @@
               messages: [{ role: 'user', content: prompt }],
               signal,
               maxTokens: maxTokens || 3072,
+              images: images || [],
             }),
-            150000,
+            180000,
             'génération tactique',
           );
           return { json: normalizeBpJson(parseJsonLoose(raw)), model: saved.model };
@@ -3877,44 +3982,93 @@
           const key = bpId(bpCurrent.map.id, bpCurrent.site.id, bpSide);
           const entry = bpCache[key];
           if (!entry || !entry.strategy) {
-            toast('Génère d’abord la stratégie : le plan s’appuie dessus.', true);
+            toast('Génère d’abord la stratégie : les annotations s’appuient dessus.', true);
             return;
           }
           const button = $('bpGeneratePlan');
           const status = $('bpStatus');
           const original = button ? button.textContent : '';
-          if (button) { button.disabled = true; button.textContent = 'Dessin du plan…'; }
-          if (status) status.textContent = 'Étape 2 : plan de l’étage en cours…';
+          if (button) { button.disabled = true; button.textContent = 'Annotation…'; }
+          if (status) status.textContent = 'Étape 2 : le modèle annote le plan…';
 
           try {
-            const { json, model } = await bpCallModel(BP_SYSTEM, bpPlanPrompt(entry.strategy), 3072);
+            const image = await planImagePayload(bpCurrent.map.id, bpPlanIndex);
+            const { json, model } = await bpCallModel(BP_SYSTEM, bpPlanPrompt(entry.strategy), 3072, image ? [image] : []);
             entry.plan = {
+              planIndex: bpPlanIndex,
               floor: json.floor || bpCurrent.site.floor,
-              rooms: normalizeRooms(json.rooms),
-              walls: Array.isArray(json.walls) ? json.walls : [],
-              arrows: Array.isArray(json.arrows) ? json.arrows : [],
-              notes: Array.isArray(json.notes) ? json.notes : [],
+              zones: normalizeZones(json.zones),
+              arrows: normalizeArrows(json.arrows),
+              markers: normalizeMarkers(json.markers),
+              notes: Array.isArray(json.notes) ? json.notes.slice(0, 4) : [],
             };
             entry.planMeta = { date: new Date().toISOString().slice(0, 10), model };
             saveBpCache();
             renderBpView();
-            if (!auto) toast('Plan généré.');
+            if (!auto) toast('Plan annoté.');
           } catch (error) {
             if (status) status.textContent = 'Échec du plan : ' + (error && error.message ? error.message : 'génération impossible');
           }
           if (button) { button.disabled = false; button.textContent = original; }
         }
 
-        function normalizeRooms(rooms) {
-          if (!Array.isArray(rooms)) return [];
-          return rooms
-            .filter((room) => room && typeof room === 'object' && Number.isFinite(Number(room.x)))
-            .slice(0, 16)
-            .map((room) => ({
-              name: String(room.name || 'Salle').slice(0, 40),
-              x: Number(room.x), y: Number(room.y),
-              w: Number(room.w) || 12, h: Number(room.h) || 10,
-              kind: ['site', 'power', 'danger', 'cover', 'neutral'].includes(room.kind) ? room.kind : 'neutral',
+        async function planImagePayload(mapId, planIndex) {
+          const list = bpPlansFor(mapId);
+          const plan = list[planIndex - 1] ? 'assets/maps/' + list[planIndex - 1] : '';
+          if (!plan) return null;
+          try {
+            const response = await fetch(plan);
+            const blob = await response.blob();
+            const dataUrl = await new Promise((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(String(reader.result));
+              reader.onerror = reject;
+              reader.readAsDataURL(blob);
+            });
+            return { mime: blob.type || 'image/webp', data: dataUrl.split(',')[1] };
+          } catch (error) {
+            return null;
+          }
+        }
+
+        const PLAN_KINDS = ['site', 'power', 'danger', 'plant'];
+
+        function normalizeZones(zones) {
+          if (!Array.isArray(zones)) return [];
+          return zones
+            .filter((zone) => zone && Array.isArray(zone.points) && zone.points.length >= 3)
+            .slice(0, 10)
+            .map((zone) => ({
+              label: String(zone.label || 'Zone').slice(0, 30),
+              kind: PLAN_KINDS.includes(zone.kind) ? zone.kind : 'site',
+              points: zone.points
+                .slice(0, 8)
+                .map((point) => [Math.max(0, Math.min(100, Number(point[0]) || 0)), Math.max(0, Math.min(100, Number(point[1]) || 0))]),
+            }));
+        }
+
+        function normalizeArrows(arrows) {
+          if (!Array.isArray(arrows)) return [];
+          return arrows
+            .filter((arrow) => arrow && arrow.from && arrow.to)
+            .slice(0, 10)
+            .map((arrow) => ({
+              from: [Math.max(0, Math.min(100, Number(arrow.from[0]) || 0)), Math.max(0, Math.min(100, Number(arrow.from[1]) || 0))],
+              to: [Math.max(0, Math.min(100, Number(arrow.to[0]) || 0)), Math.max(0, Math.min(100, Number(arrow.to[1]) || 0))],
+              label: arrow.label ? String(arrow.label).slice(0, 22) : '',
+            }));
+        }
+
+        function normalizeMarkers(markers) {
+          if (!Array.isArray(markers)) return [];
+          return markers
+            .filter((marker) => marker && Number.isFinite(Number(marker.x)))
+            .slice(0, 6)
+            .map((marker) => ({
+              x: Math.max(0, Math.min(100, Number(marker.x))),
+              y: Math.max(0, Math.min(100, Number(marker.y))),
+              label: String(marker.label || 'Repère').slice(0, 24),
+              kind: ['power', 'danger', 'plant', 'site', 'marker'].includes(marker.kind) ? marker.kind : 'marker',
             }));
         }
 
@@ -4682,6 +4836,27 @@
         /* ---------- Journal (changelog) ---------- */
 
         const CHANGELOG = [
+          {
+            version: '1.5.0',
+            date: '2026-12-07',
+            groups: {
+              fix: [
+                'Les cartes utilisent désormais les plans officiels Ubisoft : plus de plan inventé par l’IA.',
+              ],
+              add: [
+                '95 plans officiels téléchargés depuis les blueprints Ubisoft (24 cartes, tous les étages), compressés en WebP et rangés dans assets/maps.',
+                'Onglet Cartes en accordéon calqué sur les mises à jour : une carte se déplie, ses 4 bomb sites apparaissent dedans, classés du plus haut au plus bas de la carte.',
+                'Vue site : le vrai plan de l’étage s’affiche sous la stratégie, avec des onglets pour changer d’étage à la main.',
+                'L’image du plan est envoyée au modèle avec le contexte (carte, site, côté). Étape 1 : stratégie chirurgicale. Étape 2 : annotations calculées en pourcentage de l’image.',
+                'Overlay SVG par-dessus le plan : bomb site, power positions, zones mortelles, default plant, flèches des axes de push et repères de gadgets, avec légende.',
+              ],
+              change: [
+                'Les fournisseurs IA acceptent maintenant des images (Gemini, Claude, OpenAI, Grok).',
+                'La stratégie et l’annotation sont mises en cache par carte, site, côté et étage.',
+              ],
+              remove: [],
+            },
+          },
           {
             version: '1.4.2',
             date: '2026-12-07',
