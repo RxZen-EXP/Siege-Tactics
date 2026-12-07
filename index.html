@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- Version de l'application : comparée à celle du dépôt GitHub au démarrage -->
-    <meta name="siege-version" content="1.5.1" />
+    <meta name="siege-version" content="1.5.2" />
     <title>Siege Tactics — Hub méta R6</title>
     <link
       rel="icon"
@@ -3630,7 +3630,6 @@
           const site = findBpSite(map, siteId);
           if (!map || !site) return;
           bpCurrent = { mapId, siteId, map, site };
-          bpPlanIndex = 0;
           switchView('bp');
           renderBpView();
 
@@ -3655,14 +3654,23 @@
           return map.sites.some((site) => site.floorIndex < 0);
         }
 
-        function defaultPlanIndex(map, site) {
+        // La vue du plan ne se choisit pas : chaque bomb site a son blueprint officiel.
+        // Ordre réel des plans Ubisoft par carte (Bank : 1er étage, open space, archives, sous-sol).
+        const PLAN_VIEW = {
+          'bank-ceo': 1,
+          'bank-open-area': 2,
+          'bank-tellers': 3,
+          'bank-cctv': 4,
+        };
+
+        function planIndexFor(map, site) {
           const list = bpPlansFor(map.id);
           if (!list.length) return 0;
+          const forced = PLAN_VIEW[site.id];
+          if (forced && forced <= list.length) return forced;
           const offset = mapHasBasement(map) ? 2 : 1;
           return Math.max(1, Math.min(list.length, site.floorIndex + offset));
         }
-
-        let bpPlanIndex = 0;
 
         function renderBpView() {
           if (!bpCurrent) return;
@@ -3676,7 +3684,6 @@
           paintSideSwitch();
 
           const cached = bpCache[bpId(map.id, site.id, bpSide)] || null;
-          if (!bpPlanIndex) bpPlanIndex = (cached && cached.plan && cached.plan.planIndex) || defaultPlanIndex(map, site);
 
           renderBpOutput(cached);
 
@@ -3696,21 +3703,17 @@
 
           const { map, site } = bpCurrent;
           const planList = bpPlansFor(map.id);
-          const planFile = planList[bpPlanIndex - 1] ? 'assets/maps/' + planList[bpPlanIndex - 1] : '';
+          const planIndex = planIndexFor(map, site);
+          const planFile = planList[planIndex - 1] ? 'assets/maps/' + planList[planIndex - 1] : '';
+          const usablePlan = cached && cached.plan && cached.plan.planIndex === planIndex ? cached.plan : null;
           const planFigure = planList.length
             ? '<figure class="bp-map">' +
-                (planList.length > 1
-                  ? '<div class="bp-map-tabs" role="tablist" aria-label="Étages">' + planList.map((plan, index) => {
-                      const number = index + 1;
-                      return '<button class="bp-map-tab' + (number === bpPlanIndex ? ' is-active' : '') + '" type="button" role="tab" aria-selected="' + (number === bpPlanIndex) + '" data-plan="' + number + '">Vue ' + number + '</button>';
-                    }).join('') + '</div>'
-                  : '') +
                 '<div class="bp-map-stage">' +
                   '<img class="bp-map-img" id="bpPlanImage" src="' + (planFile ? planFile : '') + '" alt="Plan officiel — ' + escapeHtml((map.nameFr || map.name) + ' ' + site.name) + '" />' +
                   '<svg class="bp-map-overlay" id="bpPlanOverlay" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Annotations tactiques"></svg>' +
                   (planFile ? '' : '<div class="bp-map-missing">Plan indisponible pour cette carte.</div>') +
                 '</div>' +
-                '<figcaption class="bp-map-caption">Plan officiel Ubisoft · ' + escapeHtml(map.name) + ' — vue ' + bpPlanIndex + ' sur ' + planList.length + '. Vérifie la vue si l’étage ne correspond pas.</figcaption>' +
+                '<figcaption class="bp-map-caption">Plan officiel Ubisoft · ' + escapeHtml(map.name) + ' · ' + escapeHtml(site.name) + ' — vue automatique : ' + escapeHtml(site.floor) + ' (plan ' + planIndex + ' sur ' + planList.length + '). La zone hachurée jaune délimite le bomb site.</figcaption>' +
               '</figure>'
             : '';
 
@@ -3720,29 +3723,14 @@
               '<p class="muted">Le plan officiel de l’étage est envoyé au modèle avec le contexte (carte, site, côté). Il renvoie la stratégie, puis une seconde passe annote ce même plan : power positions, zones mortelles, default plant, axes de push.</p>' +
               '<p class="muted small">Il faut une clé API configurée (Google AI Studio / Gemini ou un autre fournisseur).</p>' +
             '</div>';
-            wirePlanTabs();
             return;
           }
 
-          out.innerHTML = planFigure + strategyMarkup(cached.strategy, cached.meta) + planMarkup(cached.plan, cached.planMeta);
-          wirePlanTabs();
-          paintPlanOverlay(cached.plan, planFile);
+          out.innerHTML = planFigure + strategyMarkup(cached.strategy, cached.meta) + planMarkup(usablePlan, cached.planMeta);
+          paintPlanOverlay(usablePlan, planFile, planIndex);
         }
 
-        function wirePlanTabs() {
-          const tabs = document.querySelector('.bp-map-tabs');
-          if (!tabs || tabs.dataset.wired) return;
-          tabs.dataset.wired = '1';
-          tabs.addEventListener('click', (event) => {
-            const button = event.target.closest('[data-plan]');
-            if (!button) return;
-            bpPlanIndex = Number(button.dataset.plan);
-            const cached = bpCache[bpId(bpCurrent.map.id, bpCurrent.site.id, bpSide)] || null;
-            renderBpOutput(cached);
-          });
-        }
-
-        function paintPlanOverlay(plan, planFile) {
+        function paintPlanOverlay(plan, planFile, planIndex) {
           const svg = $('bpPlanOverlay');
           const img = $('bpPlanImage');
           if (!svg || !img) return;
@@ -3751,7 +3739,7 @@
             const h = img.naturalHeight || 540;
             svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
             svg.setAttribute('preserveAspectRatio', 'none');
-            const usable = plan && plan.planIndex === bpPlanIndex ? plan : null;
+            const usable = plan && plan.planIndex === planIndex ? plan : null;
             svg.innerHTML = planSvg(usable, w, h);
           };
           if (img.complete && img.naturalWidth) draw();
@@ -3886,7 +3874,8 @@
         const BP_SYSTEM = 'Tu es un coach Rainbow Six Siege francophone, niveau champion, spécialiste des bomb sites et de la lecture de map. ' +
           'Tu reçois parfois le plan officiel de l\'étage en image et tu dois le LIRE, pas le redessiner. ' +
           'SORTIE IMPÉRATIVE : du JSON brut, unique, parsable tel quel. Pas de balises \u0060\u0060\u0060, pas de Markdown, pas de titre, ' +
-          'pas de commentaire, pas de texte avant ou après, pas de virgule finale. Tu produis du TEXTE structuré, jamais une image. ' + BP_STYLE_RULES;
+          'pas de commentaire, pas de texte avant ou après, pas de virgule finale. Tu produis du TEXTE structuré, jamais une image. ' +
+          'Sur ces blueprints Ubisoft, la zone hachurée JAUNE est la délimitation du bomb site : c\'est la référence, tu ne la devines pas. ' + BP_STYLE_RULES;
 
         function bpContext() {
           const { map, site } = bpCurrent;
@@ -3914,6 +3903,7 @@
         function bpPlanPrompt(strategy) {
           return bpContext() + '\n\n' +
             'Tu vois le plan officiel de l\'étage (vue du dessus, fournie en image). Lis-le : repère les murs, les salles du bomb site, les couloirs et les accès. ' +
+            'CODE COULEUR DU BLUEPRINT : la zone hachurée jaune délimite le bomb site (les salles à défendre), les murs destructibles sont en tirets rouges, les trappes de sol en damier jaune et noir, les lignes de vue mur en flèches rouges, les lignes de vue sol en flèches brun-rouge. Le contour du site se lit sur la zone jaune, pas au feeling. ' +
             'Tu ne redessines rien, tu renvoies des coordonnées que le script de l\'app va peindre par-dessus l\'image.\n' +
             'Analyse déjà produite (à respecter) :\n' + JSON.stringify({
               verdict: strategy.verdict,
@@ -3928,7 +3918,7 @@
             '"legend":[{"label":"Bureau du PDG","text":"les deux salles à défendre"}],' +
             '"notes":["2 à 4 repères de lecture"]}\n\n' +
             'Contraintes : kind ∈ site | power | danger | plant. ' +
-            '4 à 8 zones (les 2 salles du BP en "site", 1 à 2 power positions, 2 à 3 zones mortelles, la default plant en "plant"), ' +
+            '4 à 8 zones : la zone jaune du blueprint en "site" (une à deux salles, contour qui suit ses bords), 1 à 2 power positions, 2 à 3 zones mortelles, la default plant en "plant". ' +
             '4 à 7 flèches (' + (bpSide === 'defense' ? 'arrivées des attaquants depuis l\'extérieur vers le site' : 'pushs et flancs de l\'attaque vers le site') + '), ' +
             '0 à 4 markers, 3 à 6 entrées de légende (une par élément important, texte de 10 mots max). ' +
             'Polygones de 3 à 6 points qui suivent les murs visibles. ' +
@@ -4017,7 +4007,7 @@
           if (status) status.textContent = 'Étape 2 : le modèle annote le plan…';
 
           try {
-            const planImage = await planImagePayload(bpCurrent.map.id, bpPlanIndex);
+            const planImage = await planImagePayload(bpCurrent.map.id, planIndexFor(bpCurrent.map, bpCurrent.site));
             if (!planImage && status) status.textContent = 'Plan introuvable (assets/maps) : annotation en mode texte.';
             let result;
             try {
@@ -4031,7 +4021,7 @@
             }
             const { json, model } = result;
             entry.plan = {
-              planIndex: bpPlanIndex,
+              planIndex: planIndexFor(bpCurrent.map, bpCurrent.site),
               floor: json.floor || bpCurrent.site.floor,
               summary: json.summary ? String(json.summary).slice(0, 220) : '',
               zones: normalizeZones(json.zones),
@@ -4874,6 +4864,26 @@
         /* ---------- Journal (changelog) ---------- */
 
         const CHANGELOG = [
+          {
+            version: '1.5.2',
+            date: '2026-12-07',
+            groups: {
+              fix: [
+                'La vue du plan suit le bomb site choisi, sans intervention : Bureau du PDG → plan 1 (1er étage), Zone ouverte → plan 2 (open space), Guichets / Archives → plan 3 (archives), CCTV / Casiers → plan 4 (sous-sol).',
+                'Une annotation générée sur un autre étage n’est plus peinte sur le plan courant.',
+              ],
+              add: [
+                'Le modèle reçoit le code couleur du blueprint : la zone hachurée jaune délimite le bomb site, avec les murs destructibles, les trappes de sol et les lignes de vue.',
+                'Légende du plan précisée : carte, bomb site, étage et numéro de plan affichés sous l’image.',
+              ],
+              change: [
+                'Les onglets « Vue 1 / 2 / 3… » sont supprimés : le plan de l’étage s’affiche directement.',
+              ],
+              remove: [
+                'Le choix manuel de la vue d’étage.',
+              ],
+            },
+          },
           {
             version: '1.5.1',
             date: '2026-12-07',
