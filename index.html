@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- Version de l'application : comparée à celle du dépôt GitHub au démarrage -->
-    <meta name="siege-version" content="1.5.0" />
+    <meta name="siege-version" content="1.5.1" />
     <title>Siege Tactics — Hub méta R6</title>
     <link
       rel="icon"
@@ -860,6 +860,11 @@
       .bp-map-missing { padding: 40px 20px; text-align: center; color: var(--muted-2); font-size: 0.85rem; }
       .bp-map-caption { padding: 8px 12px; font-size: 0.7rem; color: var(--muted-2); line-height: 1.4; }
       .bp-legend-note { color: var(--muted-2); font-size: 0.68rem; }
+      .bp-plan-summary { margin: 0 0 10px; font-size: 0.86rem; line-height: 1.5; color: var(--text); }
+      .bp-plan-warning { margin: 0 0 10px; padding: 8px 10px; border-left: 2px solid #f59e0b; background: rgba(245, 158, 11, 0.08); font-size: 0.78rem; color: #fbbf24; }
+      .bp-legend-ai { flex-direction: column; gap: 4px; margin-top: 8px; }
+      .bp-legend-ai li { font-size: 0.76rem; }
+      .bp-legend-label { font-weight: 600; color: var(--text); }
       .map-accordion-card .season-body { padding: 4px 16px 14px; }
       /* --- Vue bomb site --- */
       .bp-back { margin-bottom: 8px; }
@@ -3782,17 +3787,23 @@
           if (!plan || !plan.zones) {
             return '<article class="panel bp-plan bp-plan-empty">' +
               '<h2>Annotations du plan</h2>' +
-              '<p class="muted">Pas encore d’annotations. Clique sur « Générer le plan » : le modèle relit la stratégie et place ses zones, flèches et repères sur le plan officiel ci-dessus.</p>' +
+              '<p class="muted">Pas encore d’annotations. Clique sur « Générer le plan » : le modèle relit la stratégie, lit le plan officiel et renvoie les zones, flèches et repères en JSON brut.</p>' +
             '</article>';
           }
+          const summary = plan.summary ? '<p class="bp-plan-summary">' + escapeHtml(plan.summary) + '</p>' : '';
+          const warning = plan.warning ? '<p class="bp-plan-warning">⚠ ' + escapeHtml(plan.warning) + '</p>' : '';
+          const aiLegend = (plan.legend || []).length
+            ? '<ul class="bp-legend bp-legend-ai">' + plan.legend.map((item) =>
+                '<li><span class="bp-legend-label">' + escapeHtml(item.label) + '</span>' + (item.text ? ' — ' + escapeHtml(item.text) : '') + '</li>').join('') + '</ul>'
+            : '';
           const notes = (plan.notes || []).length
             ? '<ul class="bp-plan-notes">' + plan.notes.map((note) => '<li>' + escapeHtml(note) + '</li>').join('') + '</ul>'
             : '';
           const stamp = plan.floor ? '<span class="bp-plan-floor">' + escapeHtml(plan.floor) + '</span>' : '';
           return '<article class="panel bp-plan">' +
             '<div class="bp-plan-head"><h2>Annotations du plan</h2>' + stamp + '</div>' +
-            planLegend() +
-            notes +
+            summary + warning +
+            planLegend() + aiLegend + notes +
           '</article>';
         }
 
@@ -3873,7 +3884,9 @@
           'l\'agent. Pas de listes de plus de 6 points par section. Tutoiement. Français.';
 
         const BP_SYSTEM = 'Tu es un coach Rainbow Six Siege francophone, niveau champion, spécialiste des bomb sites et de la lecture de map. ' +
-          'Tu réponds uniquement par du JSON valide, sans balises Markdown, sans texte avant ou après. ' + BP_STYLE_RULES;
+          'Tu reçois parfois le plan officiel de l\'étage en image et tu dois le LIRE, pas le redessiner. ' +
+          'SORTIE IMPÉRATIVE : du JSON brut, unique, parsable tel quel. Pas de balises \u0060\u0060\u0060, pas de Markdown, pas de titre, ' +
+          'pas de commentaire, pas de texte avant ou après, pas de virgule finale. Tu produis du TEXTE structuré, jamais une image. ' + BP_STYLE_RULES;
 
         function bpContext() {
           const { map, site } = bpCurrent;
@@ -3900,22 +3913,26 @@
 
         function bpPlanPrompt(strategy) {
           return bpContext() + '\n\n' +
-            'Tu vois le plan officiel de l\'étage (vue du dessus, fournie en image). Repère les salles du bomb site sur ce plan.\n' +
+            'Tu vois le plan officiel de l\'étage (vue du dessus, fournie en image). Lis-le : repère les murs, les salles du bomb site, les couloirs et les accès. ' +
+            'Tu ne redessines rien, tu renvoies des coordonnées que le script de l\'app va peindre par-dessus l\'image.\n' +
             'Analyse déjà produite (à respecter) :\n' + JSON.stringify({
               verdict: strategy.verdict,
               sections: (strategy.sections || []).map((section) => section.title + ': ' + (section.items || []).slice(0, 4).join(' | ')),
             }) + '\n\n' +
-            'Annote CE plan, en JSON strict. Coordonnées en POURCENTAGE de l\'image : x de 0 (gauche) à 100 (droite), y de 0 (haut) à 100 (bas). ' +
-            'Pose chaque point sur la bonne pièce du plan visible, pas au hasard.\n' +
-            '{"floor":"nom de l\'étage lu sur le plan",' +
+            'FORMAT : JSON brut uniquement. Aucune balise de code, aucun commentaire, aucun texte avant ou après, aucun champ en trop. ' +
+            'Coordonnées en POURCENTAGE de l\'image : x de 0 (gauche) à 100 (droite), y de 0 (haut) à 100 (bas). Chaque point tombe sur la bonne pièce visible.\n' +
+            '{"floor":"étage lu sur le plan","summary":"1 phrase de lecture du plan",' +
             '"zones":[{"label":"Bureau du PDG","kind":"site","points":[[x,y],[x,y],[x,y],[x,y]]}],' +
             '"arrows":[{"from":[x,y],"to":[x,y],"label":"push toit"}],' +
             '"markers":[{"x":50,"y":40,"label":"Bandit","kind":"power"}],' +
+            '"legend":[{"label":"Bureau du PDG","text":"les deux salles à défendre"}],' +
             '"notes":["2 à 4 repères de lecture"]}\n\n' +
             'Contraintes : kind ∈ site | power | danger | plant. ' +
             '4 à 8 zones (les 2 salles du BP en "site", 1 à 2 power positions, 2 à 3 zones mortelles, la default plant en "plant"), ' +
             '4 à 7 flèches (' + (bpSide === 'defense' ? 'arrivées des attaquants depuis l\'extérieur vers le site' : 'pushs et flancs de l\'attaque vers le site') + '), ' +
-            '0 à 4 markers de gadgets. Polygones de 3 à 6 points, qui suivent les murs visibles. Réponds uniquement le JSON.';
+            '0 à 4 markers, 3 à 6 entrées de légende (une par élément important, texte de 10 mots max). ' +
+            'Polygones de 3 à 6 points qui suivent les murs visibles. ' +
+            'Si le plan fourni ne correspond pas à l\'étage du site, ajoute "planWarning":"ce que tu vois réellement" et annote quand même.';
         }
 
         async function bpCallModel(system, prompt, maxTokens, images) {
@@ -4000,15 +4017,29 @@
           if (status) status.textContent = 'Étape 2 : le modèle annote le plan…';
 
           try {
-            const image = await planImagePayload(bpCurrent.map.id, bpPlanIndex);
-            const { json, model } = await bpCallModel(BP_SYSTEM, bpPlanPrompt(entry.strategy), 3072, image ? [image] : []);
+            const planImage = await planImagePayload(bpCurrent.map.id, bpPlanIndex);
+            if (!planImage && status) status.textContent = 'Plan introuvable (assets/maps) : annotation en mode texte.';
+            let result;
+            try {
+              result = await bpCallModel(BP_SYSTEM, bpPlanPrompt(entry.strategy), 3072, planImage ? [planImage] : []);
+            } catch (visionError) {
+              // Certains modèles refusent les images : on relance sans, le plan reste annoté en texte.
+              const message = String((visionError && visionError.message) || '');
+              if (!planImage || !/image|media|inline|vision|modality|unsupported/i.test(message)) throw visionError;
+              if (status) status.textContent = 'Modèle sans vision : annotation textuelle du plan…';
+              result = await bpCallModel(BP_SYSTEM, bpPlanPrompt(entry.strategy) + '\n\nSans image : déduis les positions de ta connaissance du plan, et signale-le dans planWarning.', 3072, []);
+            }
+            const { json, model } = result;
             entry.plan = {
               planIndex: bpPlanIndex,
               floor: json.floor || bpCurrent.site.floor,
+              summary: json.summary ? String(json.summary).slice(0, 220) : '',
               zones: normalizeZones(json.zones),
               arrows: normalizeArrows(json.arrows),
               markers: normalizeMarkers(json.markers),
+              legend: Array.isArray(json.legend) ? json.legend.filter((item) => item && item.label).slice(0, 8).map((item) => ({ label: String(item.label).slice(0, 30), text: String(item.text || '').slice(0, 90) })) : [],
               notes: Array.isArray(json.notes) ? json.notes.slice(0, 4) : [],
+              warning: json.planWarning ? String(json.planWarning).slice(0, 160) : '',
             };
             entry.planMeta = { date: new Date().toISOString().slice(0, 10), model };
             saveBpCache();
@@ -4175,19 +4206,18 @@
           'Reprends chaque référence fournie, sans en inventer. Si tu ne peux pas vérifier une référence, mets "non-verifie".\n\nRéférences :\n';
 
         function parseJsonLoose(text) {
-          const cleaned = String(text || '')
-            .replace(/```json/gi, '```')
-            .replace(/```/g, '')
-            .trim();
+          if (typeof text !== 'string') throw new Error('réponse IA illisible');
+          let body = text.trim();
+          // Le modèle ajoute parfois des fences ou une phrase : on isole l'objet.
+          body = body.replace(/^\u0060{3,}[a-zA-Z]*\s*/g, '').replace(/\u0060{3,}\s*$/g, '').trim();
+          const first = body.indexOf('{');
+          const last = body.lastIndexOf('}');
+          if (first > 0 || (last > -1 && last < body.length - 1)) body = body.slice(first === -1 ? 0 : first, last === -1 ? body.length : last + 1);
           try {
-            return JSON.parse(cleaned);
-          } catch {
-            /* on tente d'extraire le premier objet JSON complet */
+            return JSON.parse(body);
+          } catch (error) {
+            throw new Error('réponse IA non JSON : ' + text.slice(0, 120));
           }
-          const start = cleaned.indexOf('{');
-          const end = cleaned.lastIndexOf('}');
-          if (start >= 0 && end > start) return JSON.parse(cleaned.slice(start, end + 1));
-          throw new Error('réponse IA non exploitable (JSON attendu)');
         }
 
         function normalizeText(value, fallback) {
@@ -4844,6 +4874,24 @@
         /* ---------- Journal (changelog) ---------- */
 
         const CHANGELOG = [
+          {
+            version: '1.5.1',
+            date: '2026-12-07',
+            groups: {
+              fix: [
+                'Génération du plan : plus de plantage sur la variable image, et si le modèle refuse les images l’annotation repart en mode texte avec un avertissement au lieu d’échouer.',
+                'Analyse des réponses IA : les balises de code et les phrases autour du JSON sont retirées avant lecture, et une réponse non JSON affiche un extrait lisible.',
+                'Plan introuvable dans assets/maps : message explicite au lieu d’un échec silencieux.',
+              ],
+              add: [
+                'Consigne de sortie durcie : l’IA renvoie du JSON brut, sans balise de code, sans commentaire, sans texte avant ou après — elle lit le plan et produit des coordonnées, elle ne dessine rien.',
+                'Nouvelle légende produite par l’IA : chaque zone, flèche ou repère clé est expliqué en une ligne courte.',
+                'Résumé de lecture du plan en une phrase, et avertissement si la vue d’étage ne correspond pas au site.',
+              ],
+              change: [],
+              remove: [],
+            },
+          },
           {
             version: '1.5.0',
             date: '2026-12-07',
