@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- Version de l'application : comparée à celle du dépôt GitHub au démarrage -->
-    <meta name="siege-version" content="1.7.0" />
+    <meta name="siege-version" content="1.8.0" />
     <title>Siege Tactics — Hub méta R6</title>
     <link
       rel="icon"
@@ -1633,6 +1633,32 @@
         .att-grid { grid-template-columns: 1fr; }
       }
 
+      .tier-row {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .tier-row:last-child { border-bottom: 0; }
+      .tier-chip {
+        flex: 0 0 auto;
+        width: 30px; height: 30px;
+        display: grid; place-items: center;
+        border-radius: 6px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 14px; font-weight: 700;
+        background: #262b32; color: #c8ced6;
+        border: 1px solid var(--line);
+      }
+      .tier-s .tier-chip { background: rgba(233,178,72,.16); color: #e9b248; border-color: rgba(233,178,72,.5); }
+      .tier-a .tier-chip { background: rgba(170,190,210,.14); color: #aabed2; border-color: rgba(170,190,210,.4); }
+      .tier-body { min-width: 0; }
+      .tier-body h3 { margin: 0 0 4px; font-size: 15px; }
+      .tier-body h3 small { font-weight: 400; color: var(--muted); font-size: 12px; margin-left: 6px; }
+      .tier-body p { margin: 0 0 4px; font-size: 13px; line-height: 1.5; color: var(--text); }
+      .tier-body p strong { color: var(--r6-red); font-weight: 600; margin-right: 4px; }
+
     </style>
   </head>
   <body>
@@ -1829,6 +1855,37 @@
           <div class="ai-bar">
             <p><strong>Génération IA vérifiée</strong> — l'IA recoupe ses affirmations, cite ses sources et n'invente aucun chiffre (win delta, pick rate, ban rate).</p>
             <button class="btn btn-sm btn-primary" data-generate="meta" type="button">Générer la méta</button>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Meilleurs agents — Y11S4</h2>
+              <div class="segmented" id="tierFilter">
+                <button class="seg is-active" data-tier="attack" type="button">Attaque</button>
+                <button class="seg" data-tier="defense" type="button">Défense</button>
+              </div>
+            </div>
+            <div class="stack" id="metaTier"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h2>Compositions qui dominent</h2></div>
+            <div class="grid two" id="metaComps"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h2>Cartes où dominer</h2></div>
+            <div class="grid two" id="metaMaps"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h2>Stratégies dominantes</h2></div>
+            <div class="grid two" id="metaStrats"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h2>Fondamentaux qui gagnent les manches</h2></div>
+            <div class="grid two" id="metaBasics"></div>
           </div>
 
           <div class="panel">
@@ -3279,6 +3336,452 @@
 
         const MAP_SITES = {"maps":[{"id":"bank","name":"Bank","nameFr":"Banque","pool":"ranked","sites":[{"id":"bank-cctv","name":"CCTV / Casiers","full":"CCTV / Casiers (CCTV Room / Lockers)","floor":"Sous-sol","floorIndex":-1,"tags":["basement","hard-breach","vertical"]},{"id":"bank-open-area","name":"Zone ouverte / Personnel","full":"Zone ouverte / Salle du personnel (Open Area / Staff Room)","floor":"RDC","floorIndex":0,"tags":["open-site","vertical","hard-breach"]},{"id":"bank-tellers","name":"Guichets / Archives","full":"Guichets / Archives (Tellers' Office / Archives)","floor":"RDC","floorIndex":0,"tags":["hard-breach","long-lines"]},{"id":"bank-ceo","name":"Bureau du PDG / Salon exécutif","full":"Bureau du PDG / Salon exécutif (CEO Office / Executive Lounge)","floor":"Étage 1","floorIndex":1,"tags":["vertical","hard-breach","long-lines"]}]},{"id":"border","name":"Border","nameFr":"Frontière","pool":"ranked","sites":[{"id":"border-armory","name":"Armurerie / Archives","full":"Armurerie / Archives (Armory Lockers / Archives)","floor":"Étage 1","floorIndex":1,"tags":["hard-breach","tight-corners"]},{"id":"border-workshop","name":"Atelier / Ventilation","full":"Atelier / Salle de ventilation (Workshop / Ventilation Room)","floor":"RDC","floorIndex":0,"tags":["vertical","long-lines"]},{"id":"border-customs","name":"Inspection douanière / Réserve","full":"Inspection douanière / Réserve (Customs Inspection / Supply Room)","floor":"RDC","floorIndex":0,"tags":["exterior-walls","hard-breach"]},{"id":"border-tellers","name":"Guichets / Salle de bain","full":"Guichets / Salle de bain (Tellers / Bathroom)","floor":"RDC","floorIndex":0,"tags":["tight-corners","roam-heavy"]}]},{"id":"calypso-casino","name":"Calypso Casino","nameFr":"Casino Calypso","pool":"ranked","sites":[{"id":"calypso-cigars","name":"Salle des cigares / Piscine","full":"Salle des cigares / Piscine (Cigar Room / Pool)","floor":"Étage 1","floorIndex":1,"tags":["balcony","vertical"]},{"id":"calypso-blackjack","name":"Blackjack / Poker","full":"Blackjack / Poker","floor":"RDC","floorIndex":0,"tags":["open-site","long-lines"]},{"id":"calypso-bar","name":"Bar / Paris","full":"Bar / Salle des paris (Bar / Betting)","floor":"RDC","floorIndex":0,"tags":["exterior-walls","tight-corners"]},{"id":"calypso-cctv","name":"CCTV / Guichet du coffre","full":"CCTV / Guichet du coffre (CCTV / Vault Checkpoint)","floor":"Sous-sol","floorIndex":-1,"tags":["basement","hard-breach"]}]},{"id":"chalet","name":"Chalet","nameFr":"Chalet","pool":"ranked","sites":[{"id":"chalet-master","name":"Chambre principale / Bureau","full":"Chambre principale / Bureau (Master Bedroom / Office)","floor":"Étage 1","floorIndex":1,"tags":["vertical","long-lines"]},{"id":"chalet-bar","name":"Bar / Salle de jeux","full":"Bar / Salle de jeux (Bar / Gaming Room)","floor":"RDC","floorIndex":0,"tags":["vertical","open-site"]},{"id":"chalet-kitchen","name":"Salle à manger / Cuisine","full":"Salle à manger / Cuisine (Dining Room / Kitchen)","floor":"RDC","floorIndex":0,"tags":["hard-breach","long-lines"]},{"id":"chalet-wine","name":"Cave à vin / Garage motoneiges","full":"Cave à vin / Garage à motoneiges (Wine Cellar / Snowmobile Garage)","floor":"Sous-sol","floorIndex":-1,"tags":["basement","hard-breach"]}]},{"id":"clubhouse","name":"Clubhouse","nameFr":"Club-house","pool":"ranked","sites":[{"id":"clubhouse-gym","name":"Salle de sport / Chambre","full":"Salle de sport / Chambre (Gym / Bedroom)","floor":"Étage 1","floorIndex":1,"tags":["hard-breach","vertical"]},{"id":"clubhouse-cctv","name":"CCTV / Caisse","full":"CCTV / Caisse (CCTV Room / Cash Room)","floor":"Étage 1","floorIndex":1,"tags":["vertical","exterior-walls"]},{"id":"clubhouse-bar","name":"Bar / Réserve","full":"Bar / Réserve (Bar / Stock Room)","floor":"RDC","floorIndex":0,"tags":["open-site","roam-heavy"]},{"id":"clubhouse-church","name":"Église / Armurerie","full":"Église / Armurerie (Church / Arsenal Room)","floor":"Sous-sol","floorIndex":-1,"tags":["basement","hard-breach"]}]},{"id":"coastline","name":"Coastline","nameFr":"Littoral","pool":"ranked","sites":[{"id":"coastline-theater","name":"Théâtre / Penthouse","full":"Théâtre / Penthouse (Theater / Penthouse)","floor":"Étage 1","floorIndex":1,"tags":["exterior-walls","long-lines"]},{"id":"coastline-hookah","name":"Chicha / Billard","full":"Salon chicha / Salle de billard (Hookah Lounge / Billiards Room)","floor":"Étage 1","floorIndex":1,"tags":["balcony","vertical"]},{"id":"coastline-bluebar","name":"Bar bleu / Bar Sunrise","full":"Bar bleu / Bar Sunrise (Blue Bar / Sunrise Bar)","floor":"RDC","floorIndex":0,"tags":["exterior-walls","tight-corners"]},{"id":"coastline-kitchen","name":"Cuisine / Entrée de service","full":"Cuisine / Entrée de service (Kitchen / Service Entrance)","floor":"RDC","floorIndex":0,"tags":["vertical","hard-breach"]}]},{"id":"consulate","name":"Consulate","nameFr":"Consulat","pool":"ranked","sites":[{"id":"consulate-meeting","name":"Salle de réunion / Bureau du consul","full":"Salle de réunion / Bureau du consul (Meeting Room / Consulate Office)","floor":"Étage 1","floorIndex":1,"tags":["vertical","hard-breach"]},{"id":"consulate-piano","name":"Salle de piano / Exposition","full":"Salle de piano / Salle d'exposition (Piano Room / Exposition Room)","floor":"RDC","floorIndex":0,"tags":["vertical","long-lines"]},{"id":"consulate-tellers","name":"Guichets / Serveurs","full":"Guichets / Serveurs (Tellers / Servers)","floor":"RDC","floorIndex":0,"tags":["hard-breach","tight-corners"]},{"id":"consulate-cafeteria","name":"Cafétéria / Garage","full":"Cafétéria / Garage (Cafeteria / Garage)","floor":"Sous-sol","floorIndex":-1,"tags":["basement","garage","hard-breach"]}]},{"id":"fortress","name":"Fortress","nameFr":"Forteresse","pool":"ranked","sites":[{"id":"fortress-commander","name":"Bureau du commandant / Salle de bain","full":"Bureau du commandant / Salle de bain (Commander's Office / Bathroom)","floor":"Étage 1","floorIndex":1,"tags":["vertical","hard-breach"]},{"id":"fortress-dormitory","name":"Dortoir / Salle de jeux","full":"Dortoir / Salle de jeux (Dormitory / Games Room)","floor":"Étage 1","floorIndex":1,"tags":["tight-corners","roam-heavy"]},{"id":"fortress-waiting","name":"Salle d'attente / Cafétéria","full":"Salle d'attente / Cafétéria (Waiting Room / Cafeteria)","floor":"RDC","floorIndex":0,"tags":["hard-breach","vertical"]},{"id":"fortress-hammam","name":"Hammam / Salon","full":"Hammam / Salon (Hammam / Sitting Room)","floor":"RDC","floorIndex":0,"tags":["tight-corners","long-lines"]}]},{"id":"kafe","name":"Kafe Dostoyevsky","nameFr":"Café Dostoïevski","pool":"ranked","sites":[{"id":"kafe-cocktail","name":"Salon cocktails / Bar","full":"Salon cocktails / Bar (Cocktail Lounge / Bar)","floor":"Étage 2","floorIndex":2,"tags":["vertical","exterior-walls"]},{"id":"kafe-fireplace","name":"Salle de la cheminée / Salle minière","full":"Salle de la cheminée / Salle minière (Fireplace Hall / Mining Room)","floor":"Étage 1","floorIndex":1,"tags":["vertical","hard-breach"]},{"id":"kafe-reading","name":"Salle de lecture / Cheminée","full":"Salle de lecture / Salle de la cheminée (Reading Room / Fireplace Hall)","floor":"Étage 1","floorIndex":1,"tags":["long-lines","vertical"]},{"id":"kafe-kitchen","name":"Service cuisine / Cuisine","full":"Service cuisine / Cuisine (Kitchen Service / Kitchen Cooking)","floor":"RDC","floorIndex":0,"tags":["hard-breach","tight-corners"]}]},{"id":"kanal","name":"Kanal","nameFr":"Canal","pool":"ranked","sites":[{"id":"kanal-server","name":"Salle serveurs / Radio","full":"Salle serveurs / Radio (Server Room / Radar Room)","floor":"Étage 1","floorIndex":1,"tags":["vertical","hard-breach"]},{"id":"kanal-security","name":"Salle de sécurité / Cartes","full":"Salle de sécurité / Salle des cartes (Security Room / Maps Room)","floor":"RDC","floorIndex":0,"tags":["long-lines","tight-corners"]},{"id":"kanal-coastguard","name":"Réunion garde-côtes / Salon","full":"Salle de réunion garde-côtes / Salon (Coast Guard Meeting Room / Lounge)","floor":"RDC","floorIndex":0,"tags":["exterior-walls","hard-breach"]},{"id":"kanal-supply","name":"Réserve / Kayaks","full":"Réserve / Kayaks (Supply Room / Kayaks)","floor":"Sous-sol","floorIndex":-1,"tags":["basement","hard-breach"]}]},{"id":"lair","name":"Lair","nameFr":"L'Antre","pool":"ranked","sites":[{"id":"lair-master","name":"Bureau principal / Salle R6","full":"Bureau principal / Salle R6 (Master Office / R6 Room)","floor":"Étage 1","floorIndex":1,"tags":["vertical","hard-breach"]},{"id":"lair-bunks","name":"Couchettes / Briefing","full":"Couchettes / Salle de briefing (Bunks / Briefing)","floor":"RDC","floorIndex":0,"tags":["tight-corners","vertical"]},{"id":"lair-armory","name":"Armurerie / Entretien des armes","full":"Armurerie / Entretien des armes (Armory / Weapon Maintenance)","floor":"RDC","floorIndex":0,"tags":["long-lines","roam-heavy"]},{"id":"lair-lab","name":"Labo / Support labo","full":"Labo / Support labo (Lab / Lab Support)","floor":"Sous-sol","floorIndex":-1,"tags":["basement","hard-breach"]}]},{"id":"nighthaven","name":"Nighthaven Labs","nameFr":"Labos Nighthaven","pool":"ranked","sites":[{"id":"nighthaven-command","name":"Centre de commandement / Serveurs","full":"Centre de commandement / Serveurs (Command Center / Servers)","floor":"Étage 1","floorIndex":1,"tags":["vertical","hard-breach"]},{"id":"nighthaven-kitchen","name":"Cuisine / Cafétéria","full":"Cuisine / Cafétéria (Kitchen / Cafeteria)","floor":"RDC","floorIndex":0,"tags":["exterior-walls","hard-breach"]},{"id":"nighthaven-control","name":"Salle de contrôle / Stockage","full":"Salle de contrôle / Stockage (Control Room / Storage)","floor":"RDC","floorIndex":0,"tags":["tight-corners","long-lines"]},{"id":"nighthaven-tank","name":"Réservoir / Assemblage","full":"Réservoir / Assemblage (Tank / Assembly)","floor":"Sous-sol","floorIndex":-1,"tags":["basement","hard-breach"]}]},{"id":"oregon","name":"Oregon","nameFr":"Oregon","pool":"ranked","sites":[{"id":"oregon-dorms","name":"Dortoirs des enfants / Hall principal","full":"Dortoirs des enfants / Hall principal (Kids' Dorms / Dorms Main Hall)","floor":"Étage 1","floorIndex":1,"tags":["vertical","hard-breach"]},{"id":"oregon-kitchen","name":"Cuisine / Réfectoire","full":"Cuisine / Réfectoire (Kitchen / Dining Hall)","floor":"RDC","floorIndex":0,"tags":["vertical","exterior-walls"]},{"id":"oregon-meeting","name":"Salle de réunion / Cuisine","full":"Salle de réunion / Cuisine (Meeting Hall / Kitchen)","floor":"RDC","floorIndex":0,"tags":["hard-breach","tight-corners"]},{"id":"oregon-laundry","name":"Buanderie / Réserve","full":"Buanderie / Réserve (Laundry Room / Supply Room)","floor":"Sous-sol","floorIndex":-1,"tags":["basement","hard-breach"]}]},{"id":"outback","name":"Outback","nameFr":"Arrière-pays","pool":"ranked","sites":[{"id":"outback-piano","name":"Salle de piano / Buanderie","full":"Salle de piano / Buanderie (Piano Room / Laundry)","floor":"Étage 1","floorIndex":1,"tags":["vertical","roam-heavy"]},{"id":"outback-party","name":"Salle des fêtes / Bureau","full":"Salle des fêtes / Bureau (Party Room / Office)","floor":"Étage 1","floorIndex":1,"tags":["balcony","exterior-walls"]},{"id":"outback-bedrooms","name":"Chambre verte / Chambre rouge","full":"Chambre verte / Chambre rouge (Green Bedroom / Red Bedroom)","floor":"RDC","floorIndex":0,"tags":["tight-corners","hard-breach"]},{"id":"outback-mechanic","name":"Atelier mécanique / Cuisine","full":"Atelier mécanique / Cuisine (Mechanic Shop / Kitchen)","floor":"RDC","floorIndex":0,"tags":["garage","long-lines"]}]},{"id":"villa","name":"Villa","nameFr":"Villa","pool":"ranked","sites":[{"id":"villa-aviator","name":"Salle de l'aviateur / Salle de jeux","full":"Salle de l'aviateur / Salle de jeux (Aviator Room / Games Room)","floor":"Étage 1","floorIndex":1,"tags":["vertical","balcony"]},{"id":"villa-trophy","name":"Salle des trophées / Statuaire","full":"Salle des trophées / Statuaire (Trophy Room / Statuary Room)","floor":"Étage 1","floorIndex":1,"tags":["exterior-walls","long-lines"]},{"id":"villa-dining","name":"Salle à manger / Cuisine","full":"Salle à manger / Cuisine (Dining Room / Kitchen)","floor":"RDC","floorIndex":0,"tags":["vertical","hard-breach"]},{"id":"villa-art","name":"Réserve d'art / Ancien bureau","full":"Réserve d'art / Ancien bureau (Art Storage / Old Office)","floor":"Sous-sol","floorIndex":-1,"tags":["basement","hard-breach"]}]},{"id":"emerald-plains","name":"Emerald Plains","nameFr":"Plaines d'Émeraude","pool":"quick","sites":[{"id":"emerald-administration","name":"Administration / Bureau du PDG","full":"Administration / Bureau du PDG (Administration / CEO Office)","floor":"Étage 1","floorIndex":1,"tags":["vertical","hard-breach"]},{"id":"emerald-gallery","name":"Galerie privée / Réunion","full":"Galerie privée / Salle de réunion (Private Gallery / Meeting)","floor":"Étage 1","floorIndex":1,"tags":["balcony","long-lines"]},{"id":"emerald-bar","name":"Bar / Salon","full":"Bar / Salon (Bar / Lounge)","floor":"RDC","floorIndex":0,"tags":["exterior-walls","open-site"]},{"id":"emerald-dining","name":"Salle à manger / Cuisine","full":"Salle à manger / Cuisine (Dining / Kitchen)","floor":"RDC","floorIndex":0,"tags":["vertical","hard-breach"]}]},{"id":"favela","name":"Favela","nameFr":"Favela","pool":"quick","sites":[{"id":"favela-methlab","name":"Labo de méth / Conditionnement","full":"Labo de méth / Salle de conditionnement (Meth Lab / Packaging Room)","floor":"Étage 2","floorIndex":2,"tags":["tight-corners","vertical"]},{"id":"favela-football","name":"Bureau du foot / Chambre du foot","full":"Bureau du football / Chambre du football (Football Office / Football Bedroom)","floor":"Étage 1","floorIndex":1,"tags":["vertical","exterior-walls"]},{"id":"favela-aunt","name":"Chambre de la tante / Appartement","full":"Chambre de la tante / Appartement de la tante (Aunt's Bedroom / Aunt's Apartment)","floor":"Étage 1","floorIndex":1,"tags":["tight-corners","roam-heavy"]},{"id":"favela-bikers","name":"Appartement des bikers / Chambre","full":"Appartement des bikers / Chambre des bikers (Biker's Apartment / Biker's Bedroom)","floor":"RDC","floorIndex":0,"tags":["exterior-walls","garage"]}]},{"id":"hereford","name":"Hereford Base","nameFr":"Base Hereford","pool":"quick","sites":[{"id":"hereford-ammo","name":"Stock de munitions / Tracteurs","full":"Stock de munitions / Stock de tracteurs (Ammo Storage / Tractor Storage)","floor":"Étage 2","floorIndex":2,"tags":["vertical","hard-breach"]},{"id":"hereford-master","name":"Chambre principale / Chambre des enfants","full":"Chambre principale / Chambre des enfants (Master Bedroom / Kids Room)","floor":"Étage 1","floorIndex":1,"tags":["balcony","vertical"]},{"id":"hereford-kitchen","name":"Cuisine / Salle à manger","full":"Cuisine / Salle à manger (Kitchen / Dining Room)","floor":"RDC","floorIndex":0,"tags":["hard-breach","tight-corners"]},{"id":"hereford-brewery","name":"Brasserie / Fermentation","full":"Brasserie / Cuve de fermentation (Brewery / Fermentation Chamber)","floor":"Sous-sol","floorIndex":-1,"tags":["basement","hard-breach"]}]},{"id":"house","name":"House","nameFr":"Maison","pool":"quick","sites":[{"id":"house-pink","name":"Chambre rose / Salle des voitures","full":"Chambre rose / Salle des voitures (Pink Room / Car Room)","floor":"Étage 1","floorIndex":1,"tags":["tight-corners","vertical"]},{"id":"house-master","name":"Chambre principale / Voitures","full":"Chambre principale / Salle des voitures (Master Bedroom / Car Room)","floor":"Étage 1","floorIndex":1,"tags":["balcony","exterior-walls"]},{"id":"house-tv","name":"Salle TV / Salle de musique","full":"Salle TV / Salle de musique (TV Room / Music Room)","floor":"RDC","floorIndex":0,"tags":["open-site","hard-breach"]},{"id":"house-gym","name":"Salle de sport / Garage","full":"Salle de sport / Garage (Gym / Garage)","floor":"Sous-sol","floorIndex":-1,"tags":["basement","garage"]}]},{"id":"plane","name":"Presidential Plane","nameFr":"Avion présidentiel","pool":"quick","sites":[{"id":"plane-office","name":"Bureau exécutif / Réunion","full":"Bureau exécutif / Salle de réunion (Executive Office / Meeting Room)","floor":"Étage 1","floorIndex":1,"tags":["tight-corners","long-lines"]},{"id":"plane-bedroom","name":"Chambre exécutive / Personnel","full":"Chambre exécutive / Section du personnel (Executive Bedroom / Staff Section)","floor":"Étage 1","floorIndex":1,"tags":["tight-corners","vertical"]},{"id":"plane-cargo","name":"Soute à cargaison / Bagages","full":"Soute à cargaison / Soute à bagages (Cargo Hold / Luggage Hold)","floor":"RDC","floorIndex":0,"tags":["garage","hard-breach"]}]},{"id":"skyscraper","name":"Skyscraper","nameFr":"Gratte-ciel","pool":"quick","sites":[{"id":"skyscraper-tea","name":"Salon de thé / Karaoké","full":"Salon de thé / Karaoké (Tea Room / Karaoke)","floor":"Étage 1","floorIndex":1,"tags":["exterior-walls","balcony"]},{"id":"skyscraper-office","name":"Bureau de travail / Exposition","full":"Bureau de travail / Salle d'exposition (Work Office / Exhibition)","floor":"Étage 1","floorIndex":1,"tags":["long-lines","vertical"]},{"id":"skyscraper-bbq","name":"BBQ / Cuisine","full":"BBQ / Cuisine (BBQ / Kitchen)","floor":"RDC","floorIndex":0,"tags":["exterior-walls","tight-corners"]},{"id":"skyscraper-bedroom","name":"Chambre / Salle de bain","full":"Chambre / Salle de bain (Bedroom / Bathroom)","floor":"RDC","floorIndex":0,"tags":["tight-corners","roam-heavy"]}]},{"id":"theme-park","name":"Theme Park","nameFr":"Parc d'attractions","pool":"quick","sites":[{"id":"themepark-initiation","name":"Salle d'initiation / Bureau","full":"Salle d'initiation / Bureau (Initiation Room / Office)","floor":"Étage 1","floorIndex":1,"tags":["vertical","hard-breach"]},{"id":"themepark-bunk","name":"Couchettes / Crèche","full":"Couchettes / Crèche (Bunk / Day Care)","floor":"Étage 1","floorIndex":1,"tags":["tight-corners","roam-heavy"]},{"id":"themepark-armory","name":"Armurerie / Salle du trône","full":"Armurerie / Salle du trône (Armory / Throne Room)","floor":"RDC","floorIndex":0,"tags":["exterior-walls","hard-breach"]},{"id":"themepark-lab","name":"Labo / Stockage","full":"Labo / Stockage (Lab / Storage)","floor":"RDC","floorIndex":0,"tags":["tight-corners","vertical"]}]},{"id":"tower","name":"Tower","nameFr":"La Tour","pool":"quick","sites":[{"id":"tower-giftshop","name":"Boutique / Lanternes","full":"Boutique de souvenirs / Salle des lanternes (Gift Shop / Lantern Room)","floor":"Étage 1","floorIndex":1,"tags":["exterior-walls","balcony"]},{"id":"tower-exhibit","name":"Exposition / Centre médias","full":"Salle d'exposition / Centre médias (Exhibit Room / Media Center)","floor":"Étage 1","floorIndex":1,"tags":["long-lines","vertical"]},{"id":"tower-tea","name":"Salon de thé / Bar","full":"Salon de thé / Bar (Tea Room / Bar)","floor":"RDC","floorIndex":0,"tags":["tight-corners","open-site"]},{"id":"tower-restaurant","name":"Restaurant / Salle des oiseaux","full":"Restaurant / Salle des oiseaux (Restaurant / Bird Room)","floor":"RDC","floorIndex":0,"tags":["exterior-walls","long-lines"]}]},{"id":"yacht","name":"Yacht","nameFr":"Yacht","pool":"quick","sites":[{"id":"yacht-cockpit","name":"Cockpit / Salle des cartes","full":"Cockpit / Salle des cartes (Cockpit / Maps Room)","floor":"Étage 3","floorIndex":3,"tags":["tight-corners","vertical"]},{"id":"yacht-engine","name":"Contrôle moteur / Cuisine","full":"Contrôle moteur / Cuisine (Engine Control / Kitchen)","floor":"Étage 1","floorIndex":1,"tags":["tight-corners","hard-breach"]},{"id":"yacht-cafeteria","name":"Cafétéria / Dortoir équipage","full":"Cafétéria / Dortoir de l'équipage (Cafeteria / Staff Dormitory)","floor":"Étage 1","floorIndex":1,"tags":["long-lines","roam-heavy"]},{"id":"yacht-server","name":"Salle serveurs / Stockage moteur","full":"Salle serveurs / Stockage moteur (Server Room / Engine Storage)","floor":"RDC","floorIndex":0,"tags":["hard-breach","garage"]}]}]};
 
+
+        /* ===================================================================
+           MÉTA ÉCRITE — tier list, compositions, cartes, stratégies
+           Contenu qualitatif : aucun chiffre inventé (pick rate, win delta).
+           =================================================================== */
+
+        const META_TIERS = {
+          attack: [
+            {
+              "tier": "S",
+              "name": "Ace",
+              "role": "Hard breach + couverture",
+              "why": "Le seul agent qui ouvre un mur renforcé ET couvre la brèche avec le même gadget : trois S.E.L.M.A. qui montent et se déploient l’une après l’autre, un fumigène intégré sur la dernière.",
+              "how": "Jamais en tête de pioche : ouvre depuis un angle couvert, garde une charge pour le post-plant, et pose la fumée quand le planteur bouge, pas quand il est déjà à découvert.",
+              "ban": "À bannir si personne dans ton équipe ne le joue — sinon il rend le site jouable tout seul."
+            },
+            {
+              "tier": "S",
+              "name": "Dokkaebi",
+              "role": "Renseignement + économie de drones",
+              "why": "La Logic Bomb transforme la défense en cibles : téléphone qui sonne = position révélée pendant que tu pousses, et les caméras de la défense deviennent tes caméras.",
+              "how": "Appelle juste avant le contact, pas à l’entrée : la bombe sert à geler les rotations pendant l’execute. Hache les cams avant, sinon tu offres de l’info à l’adversaire.",
+              "ban": "Très bannie en ranked : apprends un plan B sans elle."
+            },
+            {
+              "tier": "S",
+              "name": "Ram",
+              "role": "Destruction verticale à distance",
+              "why": "Le BU-GI perce les planchers sans t’exposer : tu crées des lignes de tir verticales depuis l’étage du dessus, là où la défense n’a pas de renfort.",
+              "how": "Nettoie une pièce au-dessus du site, pose le BU-GI sur le plancher, puis tiens l’angle par le trou. Combo naturel avec Buck ou Sledge pour finir le travail au plafond.",
+              "ban": "Bannie sur les cartes à étages multiples (Bank, Clubhouse, Consulate)."
+            },
+            {
+              "tier": "A",
+              "name": "Buck",
+              "role": "Vertical play",
+              "why": "Le meilleur outil de destruction immédiate : le Skeleton Key ouvre plafond, plancher et barricades sans temps de pose.",
+              "how": "Travaille par paires, un joueur qui perce et un qui tient l’escalier. Ouvre un trou de pied avant le plafond : tu vois les jambes avant qu’on te voie.",
+              "ban": "Rarement bannie, souvent sous-jouée."
+            },
+            {
+              "tier": "A",
+              "name": "Nomad",
+              "role": "Flank watch",
+              "why": "Un Airjab bien posé remplace un joueur posté : la rotation défensive est projetée au sol, donc le flanc est fermé sans immobiliser un coéquipier.",
+              "how": "Pose sur les deux rotations les plus probables, pas dans le couloir principal. Rejoins l’execute : ton rôle est de rendre la poussée sûre, pas de camper.",
+              "ban": "Peu bannie, très rentable sur les cartes à forte rotation."
+            },
+            {
+              "tier": "A",
+              "name": "Ying",
+              "role": "Execute flash",
+              "why": "Six Candelas qui aveuglent à travers les murs : l’entrée la plus fiable du jeu quand la défense tient un couloir étroit.",
+              "how": "Lance par-dessus les cloisons, entre pendant l’aveuglement, jamais après. Une Candela = une fenêtre de 3 secondes : le planteur doit être prêt avant le lancer.",
+              "ban": "Bannie sur les sites fermés."
+            },
+            {
+              "tier": "A",
+              "name": "Lion",
+              "role": "Tempo",
+              "why": "L’EE-ONE-D interdit les rotations pendant 4 secondes : c’est l’outil qui transforme une poussée molle en execute propre.",
+              "how": "Active quand deux joueurs sont déjà en mouvement, pas avant. Couplé à Dokkaebi, la défense ne peut plus bouger sans être vue.",
+              "ban": "Souvent bannie en escouade."
+            },
+            {
+              "tier": "A",
+              "name": "Sledge",
+              "role": "Polyvalent",
+              "why": "Le marteau ouvre murs, planchers, plafonds, trappes et gadgets sans munition limitée : la valeur la plus stable du jeu, carte après carte.",
+              "how": "Ouvre le plafond du site depuis une pièce sûre, puis joue le trou. Le marteau sert aussi à casser les gadgets (Kiba, Banshee, mines) sans perdre de balle.",
+              "ban": "Jamais bannie : bon choix si tu veux arrêter de dépendre d’un seul plan."
+            }
+          ],
+          defense: [
+            {
+              "tier": "S",
+              "name": "Azami",
+              "role": "Redessiner la carte",
+              "why": "Les Kiba Barriers créent des murs qui n’existent pas sur le plan : tu fermes une ligne de tir, tu couvres une rotation ou tu bloques une fenêtre de drone, sans rien perdre du site.",
+              "how": "Un Kiba par angle utile, pas en spam : un mur de Kiba qui ne bloque rien coûte une rotation. Place-les après avoir vu où l’attaque arrive.",
+              "ban": "Priorité de ban n°1 en ranked sur la plupart des cartes."
+            },
+            {
+              "tier": "S",
+              "name": "Fenrir",
+              "role": "Zone de peur",
+              "why": "Les F-NATT rendent l’attaque aveugle et lente dans un volume choisi : tu contrôles un couloir entier sans être exposé, et tu peux activer à distance.",
+              "how": "Deux F-NATT qui se recouvrent sur l’entrée réelle, activés quand l’attaque est déjà engagée. Ne les mets pas sur le site : mets-les là où l’attaque doit passer.",
+              "ban": "Bannie très souvent, à apprendre quand même."
+            },
+            {
+              "tier": "S",
+              "name": "Valkyrie",
+              "role": "Renseignement hors site",
+              "why": "Trois caméras qui voient les approches, pas le site : c’est l’info qui permet de roam sans mourir et de C4 le planteur.",
+              "how": "Une cam sous le plafond d’un couloir d’approche, une sur le toit/fenêtre, une en backup. Ne scanne jamais sans raison : une cam repérée ne sert plus.",
+              "ban": "Rarement bannie, indispensable sur les grosses cartes."
+            },
+            {
+              "tier": "S",
+              "name": "Kaid",
+              "role": "Denial à distance",
+              "why": "L’Electroclaw renforce murs et trappes depuis une position sûre, et couvre plusieurs points avec une seule charge : le denial le plus flexible du jeu.",
+              "how": "Pose depuis un angle où l’attaque ne peut pas te tirer, couvre le mur ET la trappe de la même charge. Garde une charge pour le mur ouvert à la dernière seconde.",
+              "ban": "Souvent bannie avec Bandit."
+            },
+            {
+              "tier": "A",
+              "name": "Mute",
+              "role": "Denial + intel",
+              "why": "Les jammers coupent drones, breach, Dokkaebi et une partie des gadgets à distance : deux rôles pour un opérateur.",
+              "how": "Un jammer sur le mur renforcé, un sur la trappe, un en profondeur pour aveugler les drones. Récupère-les et replace-les entre les vagues.",
+              "ban": "Presque jamais bannie."
+            },
+            {
+              "tier": "A",
+              "name": "Mira",
+              "role": "Duel gagné d’avance",
+              "why": "Une fenêtre unidirectionnelle transforme un mur passif en ligne de tir : la défense choisit le moment du duel, l’attaque le subit.",
+              "how": "Une seule fenêtre, tenue par un joueur, avec un trou de pied pour la C4 et un mur de sortie pour le retake. Ne l’ouvre jamais sans couverture.",
+              "ban": "Bannie si tu la maîtrises."
+            },
+            {
+              "tier": "A",
+              "name": "Lesion",
+              "role": "Info + ralentissement",
+              "why": "Les mines donnent position et tempo sans exposer le défenseur : deux impacts et l’attaque perd 6 secondes et sa discrétion.",
+              "how": "Pose en profondeur sur les passages réels, pas sur la porte du site. Une mine sous une fenêtre vaut plus qu’une mine dans l’entrée.",
+              "ban": "Rarement bannie."
+            },
+            {
+              "tier": "A",
+              "name": "Doc",
+              "role": "Soutien de site",
+              "why": "Remaster Y11S4 : l’E-Heal Monitor soigne à distance et rend un joueur opérationnel sans quitter son angle — la défense tient un duel de plus.",
+              "how": "Reste en seconde ligne, soigne celui qui tient la ligne de front, garde une charge pour le retake. Ne joue jamais Doc en première position.",
+              "ban": "Jamais bannie."
+            }
+          ],
+        };
+        const META_COMPS = [
+          {
+            "side": "attack",
+            "name": "Execute 2 lignes",
+            "roles": "Ace · Dokkaebi · Ram · Ying · Nomad",
+            "why": "Ouvre le mur ET le plancher au même moment : la défense ne peut pas tenir deux volumes à la fois.",
+            "steps": [
+              "Drones sur les deux approches",
+              "Ram perce le plancher pendant qu’Ace ouvre le mur",
+              "Dokkaebi appelle, Ying entre sur le flash",
+              "Plant à 0:40, Nomad ferme les rotations"
+            ]
+          },
+          {
+            "side": "attack",
+            "name": "Vertical & tempo",
+            "roles": "Buck · Sledge · Lion · Nomad · Gridlock",
+            "why": "Aucun hard breach : la carte se joue par le haut, la défense n’a pas de renfort vertical.",
+            "steps": [
+              "Prendre l’étage du dessus",
+              "Ouvrir plafond et planchers au marteau",
+              "Lion bloque les rotations pendant la descente",
+              "Planter sous le trou, tenir depuis l’étage"
+            ]
+          },
+          {
+            "side": "attack",
+            "name": "Rush contrôlé 0:90",
+            "roles": "Ash · Ying · Iana · Dokkaebi · Ace",
+            "why": "Trois minutes ne pardonnent pas deux executes : la manche se prend avant que la défense soit installée.",
+            "steps": [
+              "Iana vérifie le site en 15 s",
+              "Ash ouvre la première ligne",
+              "Ying aveugle, deux entrées simultanées",
+              "Plant immédiat, denial total"
+            ]
+          },
+          {
+            "side": "defense",
+            "name": "Site lock 3-1-1",
+            "roles": "Mira · Azami · Kaid · Valkyrie · Lesion",
+            "why": "Trois joueurs sur le site, un qui tient la ligne extérieure, un qui roam : le site est imprenable, les flancs sont couverts.",
+            "steps": [
+              "Mira + Azami ferment les lignes",
+              "Kaid couvre murs et trappes",
+              "Valkyrie donne l’info d’approche",
+              "Le roamer revient à 1:00, pas avant"
+            ]
+          },
+          {
+            "side": "defense",
+            "name": "Denial + roam 2-2-1",
+            "roles": "Kaid · Mute · Fenrir · Vigil · Lesion",
+            "why": "Deux joueurs de denial, deux de roam actif, un anchor : l’attaque perd du temps sur les gadgets et des duels sur les flancs.",
+            "steps": [
+              "Denial installé en 20 s",
+              "Roamers coupent les drones",
+              "Fenrir aveugle l’entrée réelle",
+              "Repli groupé à 1:00"
+            ]
+          },
+          {
+            "side": "defense",
+            "name": "Full intel",
+            "roles": "Valkyrie · Mozzie · Echo · Mute · Fenrir",
+            "why": "La défense voit tout : chaque poussée est annoncée avant d’être un duel.",
+            "steps": [
+              "Cams hors site, pas sur site",
+              "Mozzie vole un drone d’attaque",
+              "Echo garde le plant",
+              "Défendre en réagissant, pas en devinant"
+            ]
+          }
+        ];
+        const META_MAPS = [
+          {
+            "map": "Bank",
+            "side": "Défense",
+            "why": "Le sous-sol (CCTV / Casiers) et l’Open Area se tiennent avec très peu de renforts : deux couloirs, deux angles, un denial vertical limité.",
+            "key": "Joue CCTV en priorité, Kaid sur la trappe et le mur du fond."
+          },
+          {
+            "map": "Oregon",
+            "side": "Défense",
+            "why": "Bunker et Laundry sont les sites les plus denses du jeu : la défense peut empiler sans perdre de map control.",
+            "key": "Attaque : passe par le toit et le dortoir, jamais par la grande porte."
+          },
+          {
+            "map": "Clubhouse",
+            "side": "Défense",
+            "why": "CCTV / Cuisine tient avec un seul joueur de denial et une Mira : l’attaque doit venir du toit, et le toit s’annonce.",
+            "key": "Attaque : Gym / Dortoir par le toit, avec un flank watch côté bar."
+          },
+          {
+            "map": "Coastline",
+            "side": "Attaque",
+            "why": "Peu de murs renforcés, beaucoup de fenêtres : l’attaque choisit ses entrées, la défense subit les angles.",
+            "key": "Hookah / Penthouse : deux fenêtres + un execute, la défense est étirée."
+          },
+          {
+            "map": "Consulate",
+            "side": "Attaque",
+            "why": "Garage et le PDG s’ouvrent par le haut : la verticale casse les sites les plus renforcés.",
+            "key": "Garage : Ram ou Buck au-dessus, puis entrée par la trappe ouverte."
+          },
+          {
+            "map": "Chalet",
+            "side": "Attaque",
+            "why": "Bar / Cuisine et Cave à vin tombent par la verticale et les fenêtres : peu de couloirs pour la défense.",
+            "key": "Ouvre le plafond du bar, plante sous le trou, tiens les deux escaliers."
+          },
+          {
+            "map": "Villa",
+            "side": "Défense",
+            "why": "Trophée et Statuaire se verrouillent avec Azami et Mira : l’attaque doit traverser trois volumes pour planter.",
+            "key": "Un Kiba par fenêtre, un joueur par angle, retake par la cuisine."
+          },
+          {
+            "map": "Border",
+            "side": "Défense",
+            "why": "Armurerie / Archives tient avec du denial en profondeur, et l’attaque n’a que deux vraies approches.",
+            "key": "Kaid + Mute sur les deux murs, roam sur le toit pour l’info."
+          },
+          {
+            "map": "Kafe Dostoyevsky",
+            "side": "Attaque",
+            "why": "Le 3e étage (Lecture / Salle à manger) s’ouvre par la verrière et les fenêtres : la défense ne peut pas tenir le plafond.",
+            "key": "Ouvre la verrière, entre par deux fenêtres, plante côté piano."
+          },
+          {
+            "map": "Nighthaven Labs",
+            "side": "Défense",
+            "why": "Contrôle / Assemblage : couloirs longs, renforts efficaces, verticale limitée sur les sites principaux.",
+            "key": "Deux anchors + un roam au sous-sol, jamais plus."
+          },
+          {
+            "map": "Skyscraper",
+            "side": "Attaque",
+            "why": "Thé / Karaoké : la défense s’étire sur deux étages, l’attaque peut isoler un joueur à chaque prise.",
+            "key": "Prends la salle de bain et la chambre, puis execute par le balcon."
+          }
+        ];
+        const META_STRATS = [
+          {
+            "name": "Vertical first (attaque)",
+            "when": "Dès que le site a un étage au-dessus, sur 80 % des cartes.",
+            "steps": [
+              "Prendre la pièce au-dessus du site",
+              "Ouvrir plancher et plafond, jamais la porte d’entrée",
+              "Tirer depuis le trou, avancer quand la défense recule",
+              "Planter dans la pièce nettoyée, pas dans le couloir"
+            ],
+            "counter": "La défense répond par Azami ou un roam vertical (Pulse, Solis)."
+          },
+          {
+            "name": "Execute synchronisé",
+            "when": "Défense installée, murs renforcés, plus de temps pour un vrai push.",
+            "steps": [
+              "Deux lignes préparées, deux drones en place",
+              "Signal unique : fumée + breach + flash en même temps",
+              "Entrée simultanée, un joueur par ligne",
+              "Plant immédiat, puis trois angles de couverture"
+            ],
+            "counter": "Le denial en profondeur et les gadgets de zone (Fenrir, Smoke)."
+          },
+          {
+            "name": "Rush 0:90",
+            "when": "Défense lente à s’installer, ou site excentré.",
+            "steps": [
+              "Un joueur vérifie le site en 15 s",
+              "Ouverture directe sur l’entrée la plus courte",
+              "Deux entrées en même temps, pas une après l’autre",
+              "Plant à 2:00 : tu gagnes 30 s de post-plant"
+            ],
+            "counter": "Une Mira bien placée et un Lesion tuent le rush net."
+          },
+          {
+            "name": "Post-plant triangle",
+            "when": "Dès que le defuser est posé, quel que soit le site.",
+            "steps": [
+              "Un joueur colle le defuser, deux tiennent les angles longs",
+              "Fumée sur la ligne de retake, pas sur toi",
+              "Ne re-rentre jamais dans la fumée",
+              "Compte les secondes à voix haute"
+            ],
+            "counter": "Retake groupé + Smoke/Nitro sur le defuser."
+          },
+          {
+            "name": "Site lock (défense)",
+            "when": "Site intérieur, deux entrées, verticale limitée.",
+            "steps": [
+              "Trois joueurs sur site, un par angle",
+              "Murs renforcés côté attaque uniquement",
+              "Rotations ouvertes entre les deux pièces",
+              "Retake préparé depuis une pièce voisine"
+            ],
+            "counter": "La verticale et les executes à deux lignes."
+          },
+          {
+            "name": "Roam actif 2-2-1",
+            "when": "Grosse carte, sites éloignés, défense qui veut du tempo.",
+            "steps": [
+              "Deux roameurs, deux anchors, un flexible",
+              "Les roameurs coupent drones et flank, jamais de duel long",
+              "Repli obligatoire à 1:00",
+              "Le flexible comble le trou laissé"
+            ],
+            "counter": "Roam clear méthodique + Lion/Dokkaebi."
+          },
+          {
+            "name": "Retake 5v5",
+            "when": "Site ouvert, plant posé, défense encore complète.",
+            "steps": [
+              "Regroupement à 20 s du plant, pas en courant",
+              "Deux entrées, une fumée, un flash",
+              "Un joueur coupe la sortie, un autre le defuser",
+              "Nitro sur le defuser si le temps manque"
+            ],
+            "counter": "Le triangle post-plant qui t’attend sur les angles longs."
+          }
+        ];
+        const META_BASICS = [
+          {
+            "name": "Crosshair placement",
+            "text": "La tête au niveau du coin, pas au sol : la majorité des duels se gagnent avant le tir. Marche en visant l’angle suivant, jamais le mur devant toi."
+          },
+          {
+            "name": "Économie de drones",
+            "text": "Un drone vivant à l’entrée vaut plus que trois drones morts. Prépa en début de manche, un drone gardé pour le push, jamais deux joueurs sur le même drone."
+          },
+          {
+            "name": "Le son avant la vitesse",
+            "text": "Sprinter annonce ta position à toute la carte. Marche dans les 10 mètres qui précèdent un angle, sprint uniquement pour te replacer hors de portée."
+          },
+          {
+            "name": "Trade systématique",
+            "text": "Aucun duel seul : si ton coéquipier entre, tu es à portée de le venger en moins d’une seconde. Un 1v1 perdu se rejoue, un 1v1 seul se perd deux fois."
+          },
+          {
+            "name": "Gestion du temps",
+            "text": "Trois minutes, c’est un seul vrai push. Décide du site à 1:30, plante à 0:40, et coupe tous les duels inutiles après le plant."
+          },
+          {
+            "name": "Communication en 3 mots",
+            "text": "« Deux, escalier, poussent ». Position, nombre, action. Tout le reste est du bruit qui couvre les pas."
+          }
+        ];
+        let metaTierSide = 'attack';
+
+        function renderMetaTier() {
+          const box = $('metaTier');
+          if (!box) return;
+          const list = META_TIERS[metaTierSide] || [];
+          box.innerHTML = list.map((op) =>
+            '<article class="tier-row tier-' + op.tier.toLowerCase() + '">' +
+              '<span class="tier-chip">' + op.tier + '</span>' +
+              '<div class="tier-body">' +
+                '<h3>' + escapeHtml(op.name) + ' <small>' + escapeHtml(op.role) + '</small></h3>' +
+                '<p><strong>Pourquoi</strong> ' + escapeHtml(op.why) + '</p>' +
+                '<p><strong>Comment</strong> ' + escapeHtml(op.how) + '</p>' +
+                '<p class="muted small">' + escapeHtml(op.ban) + '</p>' +
+              '</div>' +
+            '</article>',
+          ).join('');
+        }
+
+        function renderMetaBook() {
+          renderMetaTier();
+
+          const comps = $('metaComps');
+          if (comps) comps.innerHTML = META_COMPS.map((comp) =>
+            '<article class="tech">' +
+              '<div class="panel-head" style="margin-bottom:6px"><h3>' + escapeHtml(comp.name) + '</h3>' +
+                '<span class="tag">' + (comp.side === 'attack' ? 'Attaque' : 'Défense') + '</span></div>' +
+              '<p class="muted small">' + escapeHtml(comp.roles) + '</p>' +
+              '<p>' + escapeHtml(comp.why) + '</p>' +
+              '<ol>' + comp.steps.map((step) => '<li>' + escapeHtml(step) + '</li>').join('') + '</ol>' +
+            '</article>',
+          ).join('');
+
+          const mapsBox = $('metaMaps');
+          if (mapsBox) mapsBox.innerHTML = META_MAPS.map((entry) =>
+            '<article class="tech">' +
+              '<div class="panel-head" style="margin-bottom:6px"><h3>' + escapeHtml(entry.map) + '</h3>' +
+                '<span class="tag">' + escapeHtml(entry.side) + '</span></div>' +
+              '<p>' + escapeHtml(entry.why) + '</p>' +
+              '<p class="muted"><strong>À jouer</strong> ' + escapeHtml(entry.key) + '</p>' +
+            '</article>',
+          ).join('');
+
+          const strats = $('metaStrats');
+          if (strats) strats.innerHTML = META_STRATS.map((strat) =>
+            '<article class="tech">' +
+              '<h3>' + escapeHtml(strat.name) + '</h3>' +
+              '<p class="muted small"><strong>Quand</strong> ' + escapeHtml(strat.when) + '</p>' +
+              '<ol>' + strat.steps.map((step) => '<li>' + escapeHtml(step) + '</li>').join('') + '</ol>' +
+              '<p class="muted small"><strong>Contre</strong> ' + escapeHtml(strat.counter) + '</p>' +
+            '</article>',
+          ).join('');
+
+          const basics = $('metaBasics');
+          if (basics) basics.innerHTML = META_BASICS.map((item) =>
+            '<article class="tech"><h3>' + escapeHtml(item.name) + '</h3><p>' + escapeHtml(item.text) + '</p></article>',
+          ).join('');
+        }
+
         const TECHNIQUES = [
           {
             name: 'Execute',
@@ -3904,6 +4407,7 @@
         }
 
         function renderTech() {
+          renderMetaBook();
           $('techList').innerHTML = TECHNIQUES.map(
             (tech) =>
               '<article class="tech">' +
@@ -4638,6 +5142,19 @@
         /* ---------- Journal (changelog) ---------- */
 
         const CHANGELOG = [
+          {
+            version: '1.8.0',
+            date: '2026-12-07',
+            groups: {
+              add: [
+                'Onglet Méta rempli : tier list attaque et défense (8 agents par côté) avec pourquoi, comment le jouer et priorité de ban, compositions qui dominent, 11 cartes où prendre l’avantage, stratégies dominantes étape par étape avec leur contre, et fondamentaux qui gagnent les manches.',
+                'Filtre Attaque / Défense sur la tier list.',
+              ],
+              change: [
+                'La méta écrite est disponible sans clé API : l’analyse IA reste en complément, plus bas dans la page.',
+              ],
+            },
+          },
           {
             version: '1.7.0',
             date: '2026-12-07',
@@ -5977,6 +6494,16 @@
           document.addEventListener('click', (event) => {
             const button = event.target.closest('[data-generate]');
             if (button) generateCategory(button.dataset.generate);
+          });
+
+          $('tierFilter').addEventListener('click', (event) => {
+            const button = event.target.closest('.seg');
+            if (!button) return;
+            metaTierSide = button.dataset.tier;
+            document.querySelectorAll('#tierFilter .seg').forEach((seg) => {
+              seg.classList.toggle('is-active', seg === button);
+            });
+            renderMetaTier();
           });
 
           $('metaFilter').addEventListener('click', (event) => {
