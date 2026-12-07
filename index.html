@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- Version de l'application : comparée à celle du dépôt GitHub au démarrage -->
-    <meta name="siege-version" content="1.5.6" />
+    <meta name="siege-version" content="1.5.7" />
     <title>Siege Tactics — Hub méta R6</title>
     <link
       rel="icon"
@@ -3672,6 +3672,10 @@
           'bank-cctv': 4,
         };
 
+        // Jeu de plans courant par carte : si les images changent, les anciennes annotations sont ignorées.
+        const PLAN_SETS = { bank: 'bank-v2' };
+        function planSetFor(mapId) { return PLAN_SETS[mapId] || null; }
+
         function planIndexFor(map, site) {
           const list = bpPlansFor(map.id);
           if (!list.length) return 0;
@@ -3715,7 +3719,8 @@
           const planIndex = planIndexFor(map, site);
           const planFile = planList[planIndex - 1] ? 'assets/maps/' + planList[planIndex - 1] : '';
           const planSrc = PLAN_INLINE[planFile] || planFile;
-          const usablePlan = cached && cached.plan && cached.plan.planIndex === planIndex ? cached.plan : null;
+          const planSet = planSetFor(map.id);
+          const usablePlan = cached && cached.plan && cached.plan.planIndex === planIndex && (!planSet || cached.plan.set === planSet) ? cached.plan : null;
           const planFigure = planList.length
             ? '<figure class="bp-map">' +
                 '<div class="bp-map-stage">' +
@@ -4042,6 +4047,7 @@
             const { json, model } = result;
             entry.plan = {
               planIndex: planIndexFor(bpCurrent.map, bpCurrent.site),
+              set: planSetFor(bpCurrent.map.id),
               floor: json.floor || bpCurrent.site.floor,
               summary: json.summary ? String(json.summary).slice(0, 220) : '',
               zones: normalizeZones(json.zones),
@@ -4885,6 +4891,18 @@
         /* ---------- Journal (changelog) ---------- */
 
         const CHANGELOG = [
+          {
+            version: '1.5.7',
+            date: '2026-12-07',
+            groups: {
+              fix: [
+                'Les annotations de Bank générées sur les anciens plans ne sont plus peintes : elles sont rattachées au jeu de plans courant, un « Générer le plan » suffit à les refaire sur les bons blueprints.',
+              ],
+              add: [],
+              change: [],
+              remove: [],
+            },
+          },
           {
             version: '1.5.6',
             date: '2026-12-07',
