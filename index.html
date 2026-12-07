@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- Version de l'application : comparée à celle du dépôt GitHub au démarrage -->
-    <meta name="siege-version" content="1.5.3" />
+    <meta name="siege-version" content="1.5.4" />
     <title>Siege Tactics — Hub méta R6</title>
     <link
       rel="icon"
@@ -3951,7 +3951,8 @@
             180000,
             'génération tactique',
           );
-          return { json: normalizeBpJson(parseJsonLoose(raw)), model: saved.model };
+          const modelLabel = typeof saved.model === 'string' ? saved.model : (saved.model.label || saved.model.id || 'modèle');
+          return { json: normalizeBpJson(parseJsonLoose(raw)), model: modelLabel };
         }
 
         function normalizeBpJson(data) {
@@ -4864,6 +4865,18 @@
         /* ---------- Journal (changelog) ---------- */
 
         const CHANGELOG = [
+          {
+            version: '1.5.4',
+            date: '2026-12-07',
+            groups: {
+              fix: [
+                'Le nom du modèle s’affiche correctement au-dessus de la stratégie (« Gemini 2.5 Flash » au lieu de « [object Object] »).',
+              ],
+              add: [],
+              change: [],
+              remove: [],
+            },
+          },
           {
             version: '1.5.3',
             date: '2026-12-07',
