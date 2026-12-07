@@ -2853,7 +2853,7 @@
           const attach = $('wpnAttach-' + slot);
           const weapon = OPS_WEAPON[names[index]];
           if (figure) figure.innerHTML = weaponFigure(names[index], weapon);
-          if (attach) attach.innerHTML = attachmentGroups(weapon);
+          if (attach) attach.innerHTML = attachmentGroups(weapon, dossierOp.side);
         }
 
         function opTile(op) {
