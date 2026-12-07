@@ -4,72 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- Version de l'application : comparée à celle du dépôt GitHub au démarrage -->
-    <meta name="siege-version" content="1.3.1" />
-    <!-- Une mise à jour installée remplace le document avant tout rendu : pas
-         d'aperçu de l'ancienne version, et aucun retour arrière possible dessus. -->
-    <style id="bootGuard">html{visibility:hidden}</style>
-    <script>
-      (function () {
-        'use strict';
-        var guard = document.getElementById('bootGuard');
-        var reveal = function () {
-          if (guard && guard.parentNode) guard.parentNode.removeChild(guard);
-        };
-        var readJson = function (key, storage) {
-          try {
-            return JSON.parse(storage.getItem(key) || 'null');
-          } catch (error) {
-            return null;
-          }
-        };
-        var parse = function (value) {
-          return String(value || '0').split('.').map(function (part) {
-            return parseInt(part, 10) || 0;
-          });
-        };
-        var isNewer = function (a, b) {
-          var left = parse(a);
-          var right = parse(b);
-          var length = Math.max(left.length, right.length);
-          for (var i = 0; i < length; i += 1) {
-            if ((left[i] || 0) > (right[i] || 0)) return true;
-            if ((left[i] || 0) < (right[i] || 0)) return false;
-          }
-          return false;
-        };
-
-        var build = readJson('siege.build', localStorage);
-        var meta = document.querySelector('meta[name="siege-version"]');
-        if (!build || typeof build.html !== 'string' || !build.version || !isNewer(build.version, meta ? meta.content : '0')) {
-          reveal();
-          return;
-        }
-
-        // La page reste masquée jusqu'au remplacement : l'ancienne version ne
-        // s'affiche jamais, même une fraction de seconde.
-        var apply = function () {
-          try {
-            document.open();
-            document.write(build.html);
-            document.close();
-          } catch (error) {
-            reveal();
-          }
-        };
-
-        // Filet de sécurité : ne jamais laisser la page invisible.
-        setTimeout(reveal, 4000);
-
-        if (document.readyState === 'complete') apply();
-        else window.addEventListener('load', apply, { once: true });
-
-        // Retour arrière : l'ancien document revient de l'historique, on le
-        // remplace aussitôt par la version installée.
-        window.addEventListener('pageshow', function (event) {
-          if (event.persisted) apply();
-        });
-      })();
-    </script>
+    <meta name="siege-version" content="1.3.2" />
     <title>Siege Tactics — Hub méta R6</title>
     <link
       rel="icon"
@@ -3745,6 +3680,21 @@
 
         const CHANGELOG = [
           {
+            version: '1.3.2',
+            date: '2026-12-07',
+            groups: {
+              fix: [
+                'Le bouton Installer applique la nouvelle version immédiatement, dans la page courante : plus de rechargement qui retombait sur le fichier d’origine.',
+                'Un lancement qui n’a pas encore le nouveau code ne peut plus effacer la mise à jour installée.',
+              ],
+              add: [],
+              change: [
+                'Retour au remplacement du document au chargement (mécanisme fiable) : le correctif de 1.3.1 empêchait la mise à jour de s’appliquer.',
+              ],
+              remove: [],
+            },
+          },
+          {
             version: '1.3.1',
             date: '2026-12-07',
             groups: {
@@ -4651,9 +4601,11 @@
               throw new Error('le dépôt contient une version antérieure (v' + version + ')');
             }
 
-            // Un navigateur ne peut pas réécrire le fichier sur le disque :
-            // on conserve le nouveau document, qui remplace le code local au
-            // redémarrage (remplacement de document + rechargement sans cache).
+            // Un navigateur ne peut pas réécrire le fichier sur le disque : le
+            // nouveau document est conservé, puis appliqué tout de suite. Ça
+            // fonctionne même si le fichier de base ne sait pas relire un build
+            // stocké, et il n'y a ni rechargement ni retour à l'ancienne version.
+            store.remove(KEYS.build);
             const saved = store.set(KEYS.build, {
               version: version,
               signature: scriptSignature(html),
@@ -4668,8 +4620,15 @@
               /* sessionStorage indisponible */
             }
 
-            setUpdateStatus('idle', 'redémarrage sur v' + version + '…');
-            location.replace(location.pathname + '?v=' + encodeURIComponent(version) + '&t=' + Date.now());
+            setUpdateStatus('idle', 'passage sur v' + version + '…');
+            try {
+              document.open();
+              document.write(html);
+              document.close();
+            } catch (error) {
+              // Dernier recours : rechargement sur le fichier à jour.
+              location.replace(location.pathname + '?v=' + encodeURIComponent(version) + '&t=' + Date.now());
+            }
           } catch (error) {
             installButton.disabled = false;
             laterButton.disabled = false;
@@ -4677,6 +4636,27 @@
             setUpdateStatus('err', 'installation impossible');
             toast('Installation impossible : ' + error.message, true);
           }
+        }
+
+        /**
+         * Au démarrage : si un build téléchargé est plus récent que le fichier
+         * local, il remplace le document courant (redémarrage sur le nouveau code).
+         * Le remplacement intervient une fois la page chargée : pendant le
+         * parsing, document.write() ajouterait le code au lieu de le remplacer.
+         */
+        function applyCachedBuildWhenReady() {
+          const build = store.get(KEYS.build, null);
+          if (!build || typeof build.html !== 'string' || !build.version) return;
+          if (compareVersions(build.version, VERSION) <= 0) return;
+
+          const apply = () => {
+            document.open();
+            document.write(build.html);
+            document.close();
+          };
+
+          if (document.readyState === 'complete') apply();
+          else window.addEventListener('load', apply, { once: true });
         }
 
         /* ===================================================================
@@ -4864,6 +4844,9 @@
         }
 
         function main() {
+          // Un build téléchargé plus récent remplace le document au chargement.
+          applyCachedBuildWhenReady();
+
           // Un build plus récent a déjà remplacé le document dans le <head>
           // (voir le script d'amorçage) : rien à faire ici.
 
