@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- Version de l'application : comparée à celle du dépôt GitHub au démarrage -->
-    <meta name="siege-version" content="1.3.7" />
+    <meta name="siege-version" content="1.4.0" />
     <title>Siege Tactics — Hub méta R6</title>
     <link
       rel="icon"
@@ -780,6 +780,41 @@
         font-size: 0.85rem;
         white-space: pre-wrap;
       }
+
+      /* --- Historique des saisons --- */
+      .season-tools { display: flex; flex-direction: column; gap: 12px; padding: 14px; }
+      .season-search { display: flex; align-items: center; gap: 10px; background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 0 12px; }
+      .season-search:focus-within { border-color: var(--line-strong); box-shadow: 0 0 0 2px var(--r6-red-soft); }
+      .season-search svg { flex: 0 0 auto; opacity: 0.55; }
+      .season-search input { flex: 1 1 auto; min-width: 0; background: transparent; border: 0; outline: none; color: var(--text); font: inherit; font-size: 0.86rem; padding: 11px 0; }
+      .season-search input::placeholder { color: var(--muted-2); }
+      .season-years { display: flex; flex-wrap: wrap; gap: 6px; }
+      .season-chip { font: inherit; font-size: 0.75rem; letter-spacing: 0.04em; color: var(--muted); background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 10px; cursor: pointer; transition: color 0.15s, border-color 0.15s, background 0.15s; }
+      .season-chip:hover { color: var(--text); border-color: var(--line-strong); }
+      .season-chip.is-active { color: #fff; background: var(--r6-red-soft); border-color: var(--r6-red); }
+      .season-meta { display: flex; align-items: center; gap: 12px; font-size: 0.78rem; color: var(--muted); }
+      .season-meta .btn { margin-left: auto; }
+      .season-list { display: flex; flex-direction: column; gap: 10px; }
+      .season-card > summary { display: flex; align-items: center; gap: 12px; cursor: pointer; list-style: none; padding: 13px 16px; }
+      .season-card > summary::-webkit-details-marker { display: none; }
+      .season-card > summary h3 { margin: 0; font-size: 0.95rem; font-weight: 650; letter-spacing: 0.01em; }
+      .season-tag { flex: 0 0 auto; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.06em; color: #fff; background: var(--r6-red-soft); border: 1px solid var(--r6-red-dark); border-radius: var(--radius); padding: 5px 8px; }
+      .season-date { font-size: 0.74rem; color: var(--muted); white-space: nowrap; }
+      .season-ops { margin-left: auto; font-size: 0.74rem; color: var(--muted); text-align: right; }
+      .season-caret { flex: 0 0 auto; width: 18px; height: 18px; margin-left: auto; border: 1px solid var(--line-strong); border-radius: 50%; position: relative; transition: transform 0.2s ease; }
+      .season-caret::after { content: ""; position: absolute; left: 50%; top: 45%; width: 6px; height: 6px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: translate(-50%, -50%) rotate(45deg); }
+      .season-card[open] .season-caret { transform: rotate(180deg); }
+      .season-card[open] > summary { border-bottom: 1px solid var(--line); }
+      .season-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 12px; }
+      .season-block h4 { margin: 0 0 7px; font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+      .season-block ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+      .season-block li { position: relative; padding-left: 14px; font-size: 0.83rem; line-height: 1.55; color: var(--text); }
+      .season-block li::before { content: ""; position: absolute; left: 0; top: 0.62em; width: 5px; height: 5px; border-radius: 50%; background: var(--r6-red); opacity: 0.75; }
+      .season-block.mid li::before { background: var(--muted-2); }
+      .season-divider { height: 1px; background: var(--line); margin: 2px 0; }
+      .season-map { margin: 0; font-size: 0.76rem; color: var(--muted); }
+      .season-map span { display: inline-block; margin-right: 8px; padding: 2px 6px; border: 1px solid var(--line); border-radius: var(--radius); font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted-2); }
+      .season-empty { padding: 18px; }
 
       /* --- Bandeau de mise à jour --- */
       :root { --banner-h: 0px; }
@@ -1658,25 +1693,45 @@
             <div>
               <h1>Mises à jour R6</h1>
               <p class="sub">
-                Saisons, patchs et notes d'équilibrage générés par l'IA à partir des communications
-                officielles Ubisoft, avec le niveau de certitude de chaque point.
+                Toutes les saisons depuis Y1S1, du plus récent au plus ancien : contenu de lancement puis
+                changements de mi-saison, hors corrections de bugs.
               </p>
             </div>
             <span class="badge" data-gen-state="updates">Données locales</span>
           </div>
 
-          <div class="ai-bar">
-            <p><strong>Génération IA vérifiée</strong> — les patchs sont recoupés avec les notes officielles ; un point non confirmé est marqué « à vérifier » et jamais présenté comme officiel.</p>
-            <button class="btn btn-sm btn-primary" data-generate="updates" type="button">Générer les mises à jour</button>
+                    <div class="panel season-tools">
+            <label class="season-search" for="seasonSearch">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+              <input id="seasonSearch" type="search" autocomplete="off" spellcheck="false"
+                placeholder="Y4S2, saison 2 année 4, season 2 year 4, Nomad, grenades…" />
+            </label>
+            <div class="season-years" id="seasonYears" role="group" aria-label="Filtrer par année"></div>
+            <div class="season-meta">
+              <span id="seasonCount"></span>
+              <button class="btn btn-ghost btn-sm" id="seasonReset" type="button">Réinitialiser</button>
+            </div>
           </div>
 
-          <div class="segmented" id="updateFilter">
-            <button class="seg is-active" data-update="all" type="button">Tout</button>
-            <button class="seg" data-update="confirm" type="button">Confirmé</button>
-            <button class="seg" data-update="unverified" type="button">À vérifier</button>
-          </div>
+          <div class="season-list" id="seasonList"></div>
 
-          <div class="stack" id="updateList"></div>
+          <details class="panel patch" id="aiPatchesPanel">
+            <summary><h3>Patchs générés par l'IA</h3><span class="badge">complément</span></summary>
+            <div class="patch-body">
+  <div class="ai-bar">
+              <p><strong>Génération IA vérifiée</strong> — les patchs sont recoupés avec les notes officielles ; un point non confirmé est marqué « à vérifier » et jamais présenté comme officiel.</p>
+              <button class="btn btn-sm btn-primary" data-generate="updates" type="button">Générer les mises à jour</button>
+            </div>
+  
+            <div class="segmented" id="updateFilter">
+              <button class="seg is-active" data-update="all" type="button">Tout</button>
+              <button class="seg" data-update="confirm" type="button">Confirmé</button>
+              <button class="seg" data-update="unverified" type="button">À vérifier</button>
+            </div>
+  
+            <div class="stack" id="updateList"></div>
+            </div>
+          </details>
         </section>
 
         <!-- ---------- CHAT ---------- -->
@@ -3083,6 +3138,8 @@
          * Contenu des quatre catégories. Les données locales servent de repli :
          * dès qu'une génération IA vérifiée existe, c'est elle qui est affichée.
          */
+        const SEASONS_DB = [{"id":"Y11S4","year":11,"season":4,"name":"Vital Signal","date":"2026-12-01","operators":["Doc (remaster)"],"map":"Bank (mise à jour ciblée) + Yacht, Favela, Tower (modernisées)","season_changes":["Remaster final de Doc avec l'E-HEAL Monitor : soins et réanimations à distance sur les coéquipiers.","Nouvelle arme de défense MBZ-19 pour trois défenseurs.","Le classé est séparé en deux playlists, Solo/Duo et Flex, accessibles dès le niveau 30.","Mise à jour ciblée de Bank et trois cartes modernisées : Yacht, Favela et Tower.","Fin des rotations saisonnières de cartes en classé et renforts revus.","Événements d'hiver et nouveau hub social."],"midseason_changes":["Saison sortie le 1er décembre 2026 : aucun patch de mi-saison publié à ce jour."]},{"id":"Y11S3","year":11,"season":3,"name":"Split Fire","date":"2026-09-01","operators":["Noor"],"map":"Villa (mise à jour ciblée) + Stadium Alpha, Stadium Bravo, House (modernisées)","season_changes":["Noor, défenseur anti-bouclier : son Horus Lance se fixe sur les boucliers ou les surfaces et projette des flammes.","Nouvelle division Legend en classé.","Mode arcade 3v3.","Mise à jour ciblée de Villa et trois cartes modernisées (Stadium Alpha, Stadium Bravo, House).","Important rééquilibrage d'opérateurs à l'ouverture de la saison."],"midseason_changes":["Y11S3.2 : Noor buffé — perçage en 1,5 s (au lieu de 2 s) et Guard Break à 100 % sur impact de bouclier (au lieu de 30 %)."]},{"id":"Y11S2","year":11,"season":2,"name":"System Override","date":"2026-06-02","operators":["Dokkaebi (remaster)"],"map":"Calypso Casino (nouvelle) + Emerald Plains, Kanal, Outback (modernisées)","season_changes":["Remaster de Dokkaebi avec le Jegeo Payload et nouvelle arme d'assaut XK23, partagée avec Sens et Rauora.","Calypso Casino, carte issue de Rainbow Six Vegas, entre dans le pool classé.","Ranked 3.0 et prise en charge clavier-souris sur console.","Trois cartes modernisées : Emerald Plains, Kanal et Outback.","Onglet esport avec les pages des équipes de tier 1."],"midseason_changes":["Y11S2.1 : Dokkaebi reçoit un temps de recharge de 7 s sur le Jegeo Payload.","Y11S2.2 : recharge par cible à 14 s, Wamai fortement buffé (charges toutes les 20 s, 7 maximum, activation 0,5 s, bouclier déployable à la place des impacts).","Jäger passe à 3 vitesse / 1 vie ; Zofia obtient 3 grenades assourdissantes et 3 grenades à impact.","Prise en charge native du clavier-souris sur consoles (Y11S2.2, 14 juillet 2026) : les joueurs M&K rejoignent le pool PC, les lobbies console restent réservés à la manette."]},{"id":"Y11S1","year":11,"season":1,"name":"Silent Hunt","date":"2026-03-03","operators":["Solid Snake"],"map":"Oregon, Villa, Coastline (modernisées)","season_changes":["Crossover Metal Gear Solid : Solid Snake rejoint l'attaque avec le pistolet TACIT .45 à silencieux intégré.","Trois cartes modernisées : Oregon, Villa et Coastline.","Mode 1v1 Arcade disponible du 16 au 30 avril.","Deux rotations de cartes classées par saison.","Dernière affectation Dual Front et événement limité Metal Gear."],"midseason_changes":["Y11S1.1 : Flores sort de son drone 1 s après l'explosion (au lieu de 2 s), Iana passe à 18 s d'hologramme, Jäger à 9 s de recharge.","Y11S1.2 : Rauora buffée — portée 25 m, 4 charges disponibles dès le début, ouvertures plus rapides pour les alliés et plus lentes pour les ennemis.","Jackal voit les empreintes depuis le dessous des étages."]},{"id":"Y10S4","year":10,"season":4,"name":"Tenfold Pursuit","date":"2025-12-02","operators":["Thatcher (remaster)"],"map":"Fortress (rework) + Skyscraper et Theme Park (modernisées)","season_changes":["Remaster de Thatcher : nouveau gadget qui grille les dispositifs à distance et nouvelle arme de précision PMR90A2.","Fortress revient en Ranked avec un rework complet ; Skyscraper et Theme Park sont modernisées.","Événement des 10 ans de Siege.","Nouvelle playlist Testing Grounds pour tester des réglages expérimentaux.","Matchmaking classé revu et accélération des mises à jour de protection des joueurs."],"midseason_changes":["Y10S4.1 : retour aux dégâts aux membres d'avant Siege X.","Y10S4.2 : Thorn revue — activation plus rapide, plus de Razor Bloom, portée létale légèrement réduite."]},{"id":"Y10S3","year":10,"season":3,"name":"High Stakes","date":"2025-09-02","operators":["Denari"],"map":"Consulate, Nighthaven Labs, Lair (modernisées)","season_changes":["Denari, premier opérateur défenseur de Siege X : ses connecteurs T.R.I.P. forment des lasers qui ralentissent et blessent les attaquants.","Nouvelle arme Glaive-12, fusil à balle unique.","Trois cartes modernisées : Consulate, Nighthaven Labs et Lair.","Mise à jour de Dual Front avec la salle sécurisée Keres et une rotation d'opérateurs.","Blackbeard affaibli (épaulé plus lent, bouclier replié au rechargement, 3 charges de brèche).","Echo perd le viseur grossissant du MP5SD et gagne en mobilité (2 vitesse / 2 vie) ; Fenrir ajusté."],"midseason_changes":["Y10S3.3 : Jäger gagne le P-10C et Bandit le Keratos .357 en arme secondaire.","Solis buffée : détection à 20 m, Overclock à 15 s et retour des grenades à impact.","Denari : lasers à 20 dégâts, reconnexion instantanée ; Glaive-12 à 67 dégâts, meilleur recul et 44 munitions."]},{"id":"Y10S2","year":10,"season":2,"name":"Daybreak","date":"2025-06-10","operators":["Clash (remaster)"],"map":"District (Dual Front) + Bank, Clubhouse, Border, Chalet, Kafe modernisées","season_changes":["Lancement de Siege X : le jeu passe en free-to-play avec une refonte visuelle et des cartes modernisées.","Remaster de Clash : course, accroupissement, destruction de barricades et possibilité de poser le bouclier au sol (destructible).","Nouveau mode Dual Front sur District, avec deux équipes qui s'affrontent sur des secteurs.","Cinq cartes modernisées : Bank, Clubhouse, Border, Chalet et Kafe.","Versus IA remplacé par les playlists Enlisted et Field Training ; refonte du niveau de clearance et 40 défis débutants.","Sledge peut repousser les porteurs de bouclier avec son marteau ; dégâts aux membres réduits pour toutes les armes."],"midseason_changes":["Y10S2.2 : un opérateur à terre dans Dual Front a 50 PV.","Y10S2.3 : rotation d'opérateurs en Dual Front — Nøkk, Jäger et Aruni entrent, Bandit, Vigil et Castle sortent."]},{"id":"Y10S1","year":10,"season":1,"name":"Prep Phase","date":"2025-03-04","operators":["Rauora"],"map":"—","season_changes":["Rauora arrive en attaque avec son lanceur de panneaux D.O.M. qui condamne les ouvertures à distance.","Système de réputation en version complète : l'Standing a désormais un impact réel sur le matchmaking.","Matchmaking dynamique introduit.","Nouvelle saison classée avec réinitialisation des rangs."],"midseason_changes":["Les patchs 10.1.1 à 10.1.3 sont des correctifs : pas de rééquilibrage d'opérateur majeur sur cette mi-saison."]},{"id":"Y9S4","year":9,"season":4,"name":"Collision Point","date":"2024-12-03","operators":["Blackbeard (remaster)"],"map":"—","season_changes":["Remaster de Blackbeard : bouclier H.U.L.L. adaptable, charges de brèche intégrées, nouvelle mobilité.","Crossplay PC / consoles et système Mousetrap V2.","Annulation de match en cas de triche confirmée (Cheater Match Cancellation).","Siege Cup passe en version complète ; rééquilibrage global des boucliers.","Baisse du prix de Thorn (10 000), Solis (15 000) et Tubarão (20 000).","Ying perd le mode de déclenchement instantané de sa Candela ; Thunderbird donne un buff de régénération et gagne l'ITA12S ; Sens peut allumer et éteindre ses écrans R.O.U."],"midseason_changes":["Y9S4.2 : Oryx récupère plus vite après son dash ; Kapkan perd le nitro et gagne les barbelés.","Lesion : recharge à 30 s et 8 mines maximum ; Buck perd la charge de brèche renforcée et gagne le claymore.","Ram perd l'ITA12S ; Sledge passe à 2 de vie et 2 de vitesse.","TCSG12 à 75 dégâts (au lieu de 63), recul du G36C réduit, chute de dégâts des fusils à balle unique revue."]},{"id":"Y9S3","year":9,"season":3,"name":"Twin Shells","date":"2024-09-10","operators":["Skopós"],"map":"—","season_changes":["Skopós arrive en défense : elle pilote deux coques (Vanguard et Idle Shell) et alterne de l'une à l'autre.","Versus IA 2.0 avec des attaquants jouables par l'IA.","Siege Cup en bêta avec récompenses exclusives.","Renforcement du chiffrement et de la protection des joueurs.","Nouvelle progression de niveau de compte annoncée pour les nouveaux joueurs."],"midseason_changes":["Y9S3.3 : Iana voit le temps de recharge de son hologramme réduit à 20 s quand il est détruit.","Kali gagne des grenades fumigènes ; Mozzie passe à 4 pests et gagne les grenades à impact.","Zero passe à 6 caméras Argus (au lieu de 4) ; Zofia échange les charges de brèche contre des charges de brèche renforcée.","Jackal n'a plus la distorsion causée par les balles."]},{"id":"Y9S2","year":9,"season":2,"name":"New Blood","date":"2024-06-11","operators":["Striker","Sentry"],"map":"Stadium (rénovation)","season_changes":["La Recrue est remplacée par Striker (attaque) et Sentry (défense) : pas de gadget unique, mais deux gadgets secondaires au choix.","Fenrir : 4 mines F-NATT, 2 tickets d'activation, mines plus blindées, barbelés remplacés par l'Observation Blocker.","Solis : le SPEC-IO est indisponible en phase de préparation, dure 10 s, porte à 12 m et doit être chargé à fond ; grenades à impact remplacées par l'alarme de proximité.","Les barbelés infligent désormais des dégâts quand on les traverse.","Marketplace en accès complet et arrivée de l'abonnement Membership.","Ajouts Versus IA et nouveau filtre de cartes."],"midseason_changes":["Les patchs 9.2.1 à 9.2.3 sont des correctifs : aucun changement d'équilibrage majeur n'est publié sur cette mi-saison."]},{"id":"Y9S1","year":9,"season":1,"name":"Deadly Omen","date":"2024-03-12","operators":["Deimos"],"map":"—","season_changes":["Deimos arrive côté attaque avec son DeathMARK, un drone qui traque un défenseur déjà repéré ; pendant l'usage il est limité au revolver .44 Vendetta.","Refonte complète des optiques : il ne reste que le 1x, l'agrandissement 2,5x et le télescopique 3,5x ; les 1,5x, 2x et 3x disparaissent.","Refonte des boucliers : plus de tir à la hanche bouclier levé, course possible, et le bouclier casse les barricades à pleine vie.","Azami : la barrière Kiba est revue (forme et résistance).","Ajout de la trajectoire des objets lancés (activée par défaut).","Vitesse d'épaulé revue à la baisse pour tous les opérateurs, montée en rappel accélérée."],"midseason_changes":["Y9S1.3 : Azami encaisse plus de dégâts (pistolets et revolvers gros calibre, SMG et AR moyens).","Iana gagne la grenade IMP à impact et perd la grenade aveuglante.","Lesion : recharge des mines à 25 s, dégâts initiaux à 3 PV, gagne l'Observation Blocker et perd les grenades à impact.","Nøkk : durée et recharge du HEL passent à 30 s ; Oryx : le dash détruit les boucliers déployables et Talon.","Sens passe à 4 projecteurs R.O.U. ; grenade à impact affaiblie (40 dégâts, 2 m) et seuil de Guard Break des boucliers abaissé à 30 PV."]},{"id":"Y8S4","year":8,"season":4,"name":"Deep Freeze","date":"2023-12-06","operators":["Tubarão"],"map":"Lair (nouvelle carte)","season_changes":["Tubarão (défense) : Zoto Canister, qui gèle les objets et les zones.","Nouvelle carte Lair.","Place de marché (Marketplace) en bêta sur inscription.","Grenades à fragmentation : cuisson supprimée, mèche initiale réduite à 4 s.","Système de cuisson ajouté aux grenades flash (mèche de 2 s après le premier rebond).","552 Commando : dégâts réduits de 47 à 43 et recul accru."],"midseason_changes":["Tubarão : 3 Zoto Canisters au lieu de 4, l'effet ne ralentit plus le chalumeau de Maverick et l'isolation électrique dure 1,5 s de plus après destruction du canister.","Ace : le S.E.L.M.A. Aqua Breacher passe à 4 s d'amorçage."]},{"id":"Y8S3","year":8,"season":3,"name":"Heavy Mettle","date":"2023-08-29","operators":["Ram"],"map":"— (pas de nouvelle carte)","season_changes":["Ram (attaque) : drone BU-GI qui détruit les défenses légères et les gadgets au sol.","Quick Match 2.0 : nouvelles règles et cartes.","Le mode Standard remplace le Non-classé.","Refonte de Frost : les Welcome Mats peuvent être retirées par l'attaquant."],"midseason_changes":["Frost : la Welcome Mat peut être retirée par la victime (avec 20 % de vitesse en moins pendant 60 s) ou par un équipier.","Une victime de Welcome Mat est considérée à terre, et ne peut l'être qu'une fois par manche.","Warden passe de 2 armure / 2 vitesse à 3 armure / 1 vitesse."]},{"id":"Y8S2","year":8,"season":2,"name":"Dread Factor","date":"2023-05-30","operators":["Fenrir"],"map":"Consulate (rework)","season_changes":["Fenrir (défense) : mines F-Natt qui libèrent un gaz réduisant la vision des attaquants.","Consulate entièrement reconstruite.","Nouveau gadget secondaire : l'Observation Blocker, qui bloque les caméras et les drones.","Arcade permanent ajouté comme playlist.","Nouvelles cibles dans le champ de tir."],"midseason_changes":["Nøkk : le HEL ne supprime plus les bruits de pas mais dure 20 s au lieu de 12, glitche sur de nouvelles sources et ne l'immunise plus contre la Prisma d'Alibi.","Vigil : mêmes règles de glitch que Nøkk, l'ERC-7 ne se coupe plus quand il tire et ne l'immunise plus contre le EE-ONE-D de Lion ni la Kawan Hive de Grim.","Thorn : viseur 1,5x ajouté sur l'UZK50GI.","Oryx : temps d'escalade des trappes réduit de 30 %."]},{"id":"Y8S1","year":8,"season":1,"name":"Commanding Force","date":"2023-03-07","operators":["Brava"],"map":"— (pas de carte)","season_changes":["Brava (attaque) : drone Kludge qui pirate les gadgets électroniques de la défense.","Refonte du rechargement : plus de rechargement annulable, une balle reste après le changement de chargeur.","Détection du clavier-souris sur console et sanctions associées.","Défis de spécialité ajoutés pour les nouveaux joueurs.","Refonte du menu principal (Jouer, Actualités, Entraînement).","MouseTrap : un système de pénalité de latence vise les joueurs clavier-souris sur console, déployé en avril 2023."],"midseason_changes":["Y8S1.2 : refonte de Consulate et mode Arcade permanent décalés à Y8S2, refonte de Frost décalée à Y8S3.","Ajustements sur Twitch (décélération du drone) et sur Brava."]},{"id":"Y7S4","year":7,"season":4,"name":"Solar Raid","date":"2022-12-06","operators":["Solis"],"map":"Nighthaven Labs (nouvelle carte)","season_changes":["Solis (défense) : capteur SPEC-IO qui révèle les appareils électroniques à travers les murs.","Nouvelle carte Nighthaven Labs.","Cross-play et cross-progression entre PC et consoles.","Ranked 2.0 : points de rang, cinq divisions et rang Émeraude.","Score de réputation en bêta.","Vitesse de déplacement en visée normalisée à 2,34 m/s pour tous les opérateurs."],"midseason_changes":["Grim : viseurs 1,5x et 2x ajoutés sur le Commando 552.","Twitch : deuxième drone ajouté, mais la poignée verticale est retirée du F2.","Canon rallongé : nouveau bonus de 15 % de dégâts."]},{"id":"Y7S3","year":7,"season":3,"name":"Brutal Swarm","date":"2022-09-06","operators":["Grim"],"map":"Stadium Bravo (carte permanente)","season_changes":["Grim (attaque) : ruche Kawan qui marque les défenseurs présents dans la zone.","Stadium Bravo devient une carte permanente."],"midseason_changes":["Doc : chaque projectile du pistolet Stim soigne 200 PV (au lieu de 40) et il gagne le Bailiff en arme secondaire.","Rook : les plaques d'armure accordent désormais le « withstand », la possibilité de se relever en restant à terre.","Castle reçoit le M45 MEUSOC en secondaire, Goyo et Kaid passent le TCSG12 à 121 balles, Kali monte le CSRX 300 à 135 dégâts.","Le sur-soin est plafonné à 20 PV au lieu de 40."]},{"id":"Y7S2","year":7,"season":2,"name":"Vector Glare","date":"2022-06-14","operators":["Sens"],"map":"Close Quarter (carte TDM)","season_changes":["Sens (attaque) : projecteur R.O.U. qui déploie un écran de fumée mobile.","Nouvelle carte Close Quarter réservée au Team Deathmatch.","Champ de tir ajouté pour s'entraîner au recul et aux cibles."],"midseason_changes":["Pas de patch d'équilibrage de mi-saison : Ubisoft reporte les changements mitrailleuses / Finka à Y7S3 pour les livrer en un seul bloc.","Y7S2.1 se limite à des ajustements d'audio et d'apparition des drones, sans rééquilibrage d'agent."]},{"id":"Y7S1","year":7,"season":1,"name":"Demon Veil","date":"2022-03-15","operators":["Azami"],"map":"Emerald Plains (mi-saison)","season_changes":["Azami (défense) : barrières Kiba créées avec des kunai, murs destructibles à volonté.","Team Deathmatch permanent ajouté comme mode de jeu.","Repick des attaquants pendant la phase de préparation.","Match Replay arrive sur console.","Équilibrage de Goyo."],"midseason_changes":["Y7S1.2 (19 avril 2022) : Emerald Plains, première nouvelle carte depuis deux ans, entre dans le jeu."]},{"id":"Y6S4","year":6,"season":4,"name":"High Calibre","date":"2021-11-30","operators":["Thorn"],"map":"Outback (rework)","season_changes":["Thorn (défense) : Razorbloom, pièges qui se déploient et explosent après un délai.","Outback remaniée.","Refonte du HUD et nouvelles couleurs d'équipe (bleu / orange)."],"midseason_changes":["Aruni reçoit le frein de bouche sur son Mk 14 EBR, qui devient aussi l'accessoire de canon par défaut de l'arme.","Ela : les dégâts du FO-12 tombent de 35 à 25 et le bonus du canon rallongé est harmonisé avec les autres armes.","Ela et Zofia : la commotion des mines Grzmot et du KS79 ne réduit plus la vitesse de déplacement des victimes."]},{"id":"Y6S3","year":6,"season":3,"name":"Crystal Guard","date":"2021-09-07","operators":["Osa"],"map":"Bank, Coastline et Clubhouse (mises à jour)","season_changes":["Osa (attaque) : bouclier transparent Talon-8, portable ou déployable au sol et dans les fenêtres.","Bank, Coastline et Clubhouse retravaillées (destruction, son, éclairage, spawn peeks).","L'armure est convertie en points de vie : plus de paliers d'armure.","Refontes de Twitch et d'IQ.","Personnalisation des élites mixable et refonte du score DBNO."],"midseason_changes":["Y6S3.3 : Oryx recharge son dash en 8 s (au lieu de 12 s)."]},{"id":"Y6S2","year":6,"season":2,"name":"North Star","date":"2021-06-14","operators":["Thunderbird"],"map":"Favela (rework)","season_changes":["Thunderbird (défense) : stations Kóna qui soignent les alliés et peuvent être détruites.","Favela reconstruite, avec une structure intérieure entièrement refaite.","Nouveau tableau des scores.","Équilibrage : Melusi, Smoke, Mira et Nøkk retravaillés."],"midseason_changes":["Y6S2.2 : la Favela remaniée entre dans le mode Classé et Non-classé.","Melusi : le centre de la Banshee devient vulnérable aux balles, lasers, explosifs et mêlée.","Smoke : propagation du gaz retravaillée pour éviter les fumées qui traversent les murs."]},{"id":"Y6S1","year":6,"season":1,"name":"Crimson Heist","date":"2021-03-16","operators":["Flores"],"map":"Border (rework)","season_changes":["Flores (attaque) : drone RCE Ratero télécommandé qui explose et détruit les gadgets.","Border remaniée pour réduire les lignes de vue trop fortes et les spawn peeks.","Nouveau gadget secondaire : le Gonne-6, pistolet à un coup qui détruit les gadgets blindés.","Match Replay en bêta."],"midseason_changes":["Ace troque ses grenades fumigènes contre une claymore, et sa SELMA peut désormais détruire entièrement la Glace noire de Mira (Y6S1.3).","Les autres patchs de mi-saison (Y6S1.1 et Y6S1.2) sont essentiellement techniques : pas d'autre rééquilibrage d'agent majeur documenté."]},{"id":"Y5S4","year":5,"season":4,"name":"Neon Dawn","date":"2020-12-01","operators":["Aruni"],"map":"Skyscraper (rework)","season_changes":["Aruni (défense) : portes Surya, barrières laser qui détruisent les projectiles et brûlent au contact.","Skyscraper remaniée : moins de balcons exploitables par les attaquants.","Refonte de Tachanka : lance-grenades Shumikha et mitrailleuse portative."],"midseason_changes":["Y5S4.3 : la charge d'Ash voit sa portée d'explosion réduite de 3,5 m à 2 m.","Echo : le Yokai perd son invisibilité mais gagne en réactivité (saut, cooldown du Sonic Burst).","Ela : perte de la résistance aux effets de commotion et de la mine bonus en DBNO."]},{"id":"Y5S3","year":5,"season":3,"name":"Shadow Legacy","date":"2020-09-10","operators":["Zero"],"map":"Chalet (rework)","season_changes":["Zero (attaque) : Argus Launcher, caméras-lasers posées sur les murs qui tirent à travers.","Chalet remaniée : toit praticable, nouveau couloir de sous-sol, site du trophée remplacé.","Ping 2.0 : ping contextuel sur les gadgets, les caméras et les drones.","Bannissement de carte ajouté au mode compétitif.","Renforts partagés entre défenseurs et nouvelles optiques 1,5x et 2x."],"midseason_changes":["Le vote d'exclusion est retiré du mode Course rapide, jugé trop utilisé pour perturber les parties (Y5S3.1).","Ace : la SELMA passe de 3 à 2 détonations.","Melusi échange sa T-5 contre le MP5 (point rouge, holographique, réflexe) ; Oryx fait l'inverse et récupère la T-5 avec le 1,5x.","Frost gagne l'ITA12S en secondaire, Glaz récupère sa vision en 0,4 s avec une pénalité de mouvement réduite, et les boucliers subissent un guard break proportionnel aux dégâts reçus."]},{"id":"Y5S2","year":5,"season":2,"name":"Steel Wave","date":"2020-06-16","operators":["Ace","Melusi"],"map":"House (rework)","season_changes":["Ace (attaque) : charges SELMA qui percent les murs renforcés et les trappes.","Melusi (défense) : Banshee Sonic Defense, trois gadgets qui ralentissent les attaquants à portée.","House reconstruite : extension de deux étages et nouveaux sites.","Nouveau gadget secondaire : l'alarme de proximité.","Refonte des équipements secondaires : Castle, Caveira, Goyo, Rook, Wamai, Tachanka, Mira et Oryx reçoivent l'alarme de proximité."],"midseason_changes":["Y5S2.1 : Ace et Hibana ne peuvent plus détruire les batteries de Bandit à travers les renforts en posant la charge au sol.","Melusi perd son bouclier déployable et gagne du C4.","Y5S2.3 : Fuze passe à 4 charges ; Gridlock déploie ses Trax beaucoup plus vite ; Oryx garde ses charges en cassant un mur mou mais recharge plus lentement."]},{"id":"Y5S1","year":5,"season":1,"name":"Void Edge","date":"2020-03-10","operators":["Iana","Oryx"],"map":"Oregon (rework)","season_changes":["Iana (attaque) : gadget Gemini Replicator, un hologramme contrôlable qui sert d'éclaireur.","Oryx (défense) : Remah Dash, il charge les murs pour les traverser et grimpe par les trappes.","Oregon entièrement remaniée : nouvelle aile, sous-sol retravaillé et rotations supplémentaires."],"midseason_changes":["Buck perd ses grenades frag au profit de claymores ; son Skeleton Key gagne un chargeur (5+1) et 25 cartouches maximum.","Jäger passe de 3 vitesse / 1 armure à 2 vitesse / 2 armure ; Goyo n'a plus que 2 boucliers Volcán au lieu de 3.","Mozzie perd le Super Shorty en arme secondaire ; Ying gagne une Candela (4 au total), troque ses claymores contre des grenades fumigènes et monte à 46 dégâts sur la T-95 LSW.","La TCSG12 passe de 84 à 57 dégâts avec un chargeur supplémentaire, et la M12 de Caveira reçoit la visée holographique Razor."]},{"id":"Y4S4","year":4,"season":4,"name":"Shifting Tides","date":"2019-12-03","operators":["Kali","Wamai"],"map":"Theme Park (rework)","season_changes":["Kali (attaque) avec le fusil de précision CSRX 300 et son lance-grenades sous canon.","Wamai (défense) avec les Mag-NET qui détournent les projectiles.","Rework de Theme Park.","Nouveau système de pénétration des membres : les balles traversent les bras et jambes.","Refonte de la balistique des projectiles et des dégâts de zone."],"midseason_changes":["Kali et Wamai ajustés après leur sortie.","Réglages sur les Mag-NET et les dégâts du CSRX."]},{"id":"Y4S3","year":4,"season":3,"name":"Ember Rise","date":"2019-09-11","operators":["Amaru","Goyo"],"map":"Kanal (rework)","season_changes":["Amaru (attaque) avec le grappin Garra Hook pour entrer par les fenêtres et trappes.","Goyo (défense) avec les boucliers Volcán qui déclenchent un feu.","Rework de Kanal.","Nouvelle playlist Unranked : mêmes règles que la Classé, sans MMR.","Premier Battle Pass (test) et nouveau rang Champion au-dessus de Diamant.","Réduction des pools de cartes et rotation mensuelle en Casual, suppression du mode nuit hors parties personnalisées."],"midseason_changes":["Goyo nerfé (nombre de boucliers et dégâts du feu).","Amaru ajustée sur le grappin."]},{"id":"Y4S2","year":4,"season":2,"name":"Phantom Sight","date":"2019-06-11","operators":["Nøkk","Warden"],"map":"Kafe Dostoyevsky (rework)","season_changes":["Nøkk (attaque) avec son brouilleur HEL qui la rend invisible aux caméras et réduit son bruit.","Warden (défense) avec ses lunettes qui annulent les flashs et voient à travers la fumée.","Rework de Kafe Dostoyevsky.","Arrivée du Reverse Friendly Fire : les dégâts alliés sont renvoyés à l'auteur.","Nouvel affichage des dégâts et refonte de l'interface de fin de manche."],"midseason_changes":["Warden buffé (lunettes utilisables en mouvement).","Nøkk ajustée sur la durée de son brouilleur."]},{"id":"Y4S1","year":4,"season":1,"name":"Burnt Horizon","date":"2019-03-06","operators":["Gridlock","Mozzie"],"map":"Outback (nouvelle carte)","season_changes":["Gridlock (attaque) avec ses Trax Stingers qui ralentissent et blessent.","Mozzie (défense) qui capture les drones attaquants avec ses Pest.","Nouvelle carte : Outback, en Australie.","Nouvelle playlist Newcomer, réservée aux joueurs sous le niveau 50, en mode Bombe sur trois cartes.","Le mode Casual passe à 3 min 30 d'action et laisse les attaquants choisir leur point d'apparition.","Le Pick & Ban devient permanent en Classé."],"midseason_changes":["Mozzie et Gridlock ajustés après leur sortie.","Réglages sur les drones capturés et les Trax."]},{"id":"Y3S4","year":3,"season":4,"name":"Wind Bastion","date":"2018-12-04","operators":["Nomad","Kaid"],"map":"Fortress (nouvelle carte)","season_changes":["Nomad (attaque) avec ses charges Airjab qui projettent les défenseurs au sol.","Kaid (défense) avec l'Electroclaw qui électrifie murs, trappes et barbelés.","Nouvelle carte : Fortress, au Maroc."],"midseason_changes":["Nomad nerfée (charges et temps d'armement).","Kaid ajusté sur la portée de l'Electroclaw."]},{"id":"Y3S3","year":3,"season":3,"name":"Grim Sky","date":"2018-09-04","operators":["Maverick","Clash"],"map":"Hereford Base (rework)","season_changes":["Maverick (attaque) avec son chalumeau qui perce les murs renforcés en silence.","Clash (défense) avec le bouclier CCE qui électrocute et peut s'ancrer au sol.","Premier rework complet d'une carte : Hereford Base.","Buff de Consulate et refonte de la destruction des trappes.","Nouveau système de sélection d'agent au repos (idle pick)."],"midseason_changes":["Clash nerfée (bouclier et cadence).","Maverick ajusté sur la taille de ses ouvertures au chalumeau."]},{"id":"Y3S2","year":3,"season":2,"name":"Para Bellum","date":"2018-06-07","operators":["Alibi","Maestro"],"map":"Villa (nouvelle carte)","season_changes":["Alibi (défense) avec ses leurres Prisma qui copient son apparence.","Maestro (défense) avec les Evil Eye, caméras blindées qui tirent au laser.","Nouvelle carte : Villa, en Toscane.","Nouveau gadget secondaire de défense : la caméra blindée, distribuée à six défenseurs (Frost, Doc, etc.).","Buff de la carte Clubhouse et réglages du dropshot.","Arrivée des réglages de Pick & Ban."],"midseason_changes":["Maestro et Alibi ajustés.","Rééquilibrage des caméras blindées et de leur résistance."]},{"id":"Y3S1","year":3,"season":1,"name":"Chimera","date":"2018-03-06","operators":["Lion","Finka"],"map":"Aucune carte PvP — event coopératif Outbreak","season_changes":["Lion (attaque) avec le drone EE-ONE-D qui révèle les déplacements.","Finka (attaque) avec la nanoboost qui soigne et stabilise toute l'équipe.","Pas de nouvelle carte PvP : la saison lance l'événement coopératif Outbreak contre des infectés.","Premier gros événement saisonnier limité dans le temps."],"midseason_changes":["Lion largement nerfé (durée et fréquence de révélation).","Finka ajustée sur le boost et le soin."]},{"id":"Y2S4","year":2,"season":4,"name":"White Noise","date":"2017-12-05","operators":["Dokkaebi","Vigil","Zofia"],"map":"Tower (nouvelle carte)","season_changes":["Dokkaebi (attaque) pirate les téléphones et fait sonner les défenseurs.","Vigil (défense) efface sa présence des caméras et drones avec son ERC-7.","Zofia (attaque) avec un lance-grenades à impacts et à concussion.","Nouvelle carte : Tower, à Séoul."],"midseason_changes":["Ela encore ajustée, ainsi que Dokkaebi et son appel.","Réglages sur les armes de Zofia et Vigil."]},{"id":"Y2S3","year":2,"season":3,"name":"Blood Orchid","date":"2017-09-05","operators":["Ying","Lesion","Ela"],"map":"Theme Park (nouvelle carte)","season_changes":["Trois agents au lieu de deux : Ying et Lesion (Hong Kong) et Ela (GROM polonaise).","Ying aveugle avec ses charges Candela, Lesion pose des mines Gu, Ela des mines Grzmot.","Nouvelle carte : Theme Park, à Hong Kong.","Fin du programme Operation Health avec les nouveaux serveurs et le plus gros patch jamais déployé.","Refonte de l'éclairage intérieur/extérieur et du ciel sur toutes les cartes."],"midseason_changes":["Ela est nerfée (mines et arme) après des semaines de domination.","Ajustements sur Lesion et Ying."]},{"id":"Y2S2","year":2,"season":2,"name":"Operation Health","date":"2017-06-07","operators":[],"map":"Aucune carte (saison technique, contenus Hong Kong repoussés)","season_changes":["Saison entièrement dédiée à la santé du jeu : aucun nouvel opérateur, aucune nouvelle carte.","Arrivée du matchmaking en une étape (1-Step Matchmaking) et du matchmaking interactif.","Nouveau processus de déploiement en trois temps : serveur de test, PC, puis consoles.","Retravail des hitbox et des serveurs dédiés.","La saison de Hong Kong est repoussée en saison 3, qui comptera trois agents."],"midseason_changes":["Deuxième vague de correctifs techniques et de réglages d'équilibrage.","Glaz reçoit une mise à jour de son viseur thermique.","Rangs réinitialisés au lancement de la saison."]},{"id":"Y2S1","year":2,"season":1,"name":"Velvet Shell","date":"2017-02-07","operators":["Jackal","Mira"],"map":"Coastline (nouvelle carte)","season_changes":["Jackal (attaque) avec le viseur qui traque les empreintes de pas.","Mira (défense) avec les Black Mirrors : miroirs blindés posés dans les murs.","Nouvelle carte : Coastline, en Espagne.","Nouvelle interface de sélection d'agent et premier gros lifting visuel du menu."],"midseason_changes":["Mira et Jackal ajustés après leur arrivée.","Premiers changements de cadence de tir sur les armes des nouveaux agents."]},{"id":"Y1S4","year":1,"season":4,"name":"Red Crow","date":"2016-11-17","operators":["Hibana","Echo"],"map":"Skyscraper (nouvelle carte)","season_changes":["Hibana (attaque) avec le X-Kairos : premier percement renforcé à distance.","Echo (défense) avec le drone Yokai qui aveugle et perturbe les attaquants.","Nouvelle carte : Skyscraper, au Japon.","Première rotation claire des sites à renforcer côté attaque grâce à Hibana."],"midseason_changes":["Ajustements sur Echo et son drone Yokai.","Réglages de dégâts sur les armes de Hibana."]},{"id":"Y1S3","year":1,"season":3,"name":"Skull Rain","date":"2016-08-02","operators":["Capitão","Caveira"],"map":"Favela (nouvelle carte)","season_changes":["Capitão (attaque) avec un arbalète à flèches asphyxiantes et fumigènes.","Caveira (défense) avec le pas silencieux et l'interrogatoire qui révèle la position des attaquants.","Nouvelle carte : Favela, première carte avec destruction de la coque extérieure.","Nouvel accessoire d'arme : la poignée inclinée (angled grip).","Ajout du mode Tactical Realism, sans HUD, en partie personnalisée."],"midseason_changes":["Équilibrage des pompes et de Pulse.","Ajustements sur Caveira et Capitão après leur sortie."]},{"id":"Y1S2","year":1,"season":2,"name":"Dust Line","date":"2016-05-10","operators":["Blackbeard","Valkyrie"],"map":"Border (nouvelle carte)","season_changes":["Blackbeard (attaque) avec un bouclier balistique monté sur son arme.","Valkyrie (défense) avec trois caméras Black Eye lançables sur toutes les surfaces.","Nouvelle carte : Border, à la frontière entre deux pays.","Les caméras deviennent un vrai outil d'information partagé par toute l'équipe."],"midseason_changes":["Kapkan et Mute reçoivent des buffs (pièges et brouilleur).","Les sanctions contre le team-kill sont introduites puis élargies en juillet."]},{"id":"Y1S1","year":1,"season":1,"name":"Black Ice","date":"2015-12-01","operators":["Buck","Frost"],"map":"Yacht (nouvelle carte)","season_changes":["Première saison post-lancement : deux nouveaux agents, Buck (attaque) et Frost (défense).","Buck arrive avec un lance-grenades sous canon (squelette M26) qui perce les sols et les plafonds.","Frost pose des pièges à mâchoires (Welcome Mat) qui immobilisent l'attaquant.","Nouvelle carte jouable en rotation : Yacht."],"midseason_changes":["Équilibrage des deux nouveaux agents dans les patchs 1.2.x (dégâts et gadget)."]}];
+
         const dataset = {
           operators: OPS_DB.operators.slice(),
           maps: MAPS.slice(),
@@ -3538,6 +3595,178 @@
           ['suppression', 'Suppression'],
         ];
 
+        /* ===================================================================
+           HISTORIQUE DES SAISONS
+           =================================================================== */
+
+        const SEASON_MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+        const seasonYearFilter = new Set();
+        let seasonQuery = '';
+
+        function seasonLabel(item) {
+          return 'Y' + item.year + ' S' + item.season;
+        }
+
+        function seasonDate(iso) {
+          const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+          if (!m) return String(iso || '');
+          return Number(m[3]) + ' ' + SEASON_MONTHS[Number(m[2]) - 1] + ' ' + m[1];
+        }
+
+        function normalizeText(value) {
+          return String(value || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        }
+
+        /** Comprend « Y4S2 », « S2 Y4 », « année 4 saison 2 », « season 2 year 4 », « A1 S4 »… */
+        function parseSeasonQuery(raw) {
+          let text = normalizeText(raw).replace(/[’']/g, ' ');
+          let year = null;
+          let season = null;
+
+          const compact = /(?:^|[^a-z0-9])y\s*(\d{1,2})\s*\.?\s*s\s*([1-4])(?![0-9])/.exec(text);
+          const compactRev = /(?:^|[^a-z0-9])s\s*([1-4])\s*\.?\s*y\s*(\d{1,2})(?![0-9])/.exec(text);
+          if (compact) {
+            year = Number(compact[1]);
+            season = Number(compact[2]);
+            text = text.replace(compact[0], ' ');
+          } else if (compactRev) {
+            season = Number(compactRev[1]);
+            year = Number(compactRev[2]);
+            text = text.replace(compactRev[0], ' ');
+          }
+
+          if (year === null) {
+            const m = /(?:^|[^a-z])(?:years?|annees?|annee|an|y|a)\s*\.?\s*(\d{1,2})(?![0-9])/.exec(text);
+            if (m) {
+              year = Number(m[1]);
+              text = text.replace(m[0], ' ');
+            }
+          }
+          if (season === null) {
+            const m = /(?:^|[^a-z])(?:seasons?|saisons?|s)\s*\.?\s*([1-4])(?![0-9])/.exec(text);
+            if (m) {
+              season = Number(m[1]);
+              text = text.replace(m[0], ' ');
+            }
+          }
+
+          const words = text.split(/[^a-z0-9]+/).filter((word) => word.length > 1);
+          return { year, season, words };
+        }
+
+        function seasonMatches(item, parsed) {
+          if (parsed.year !== null && item.year !== parsed.year) return false;
+          if (parsed.season !== null && item.season !== parsed.season) return false;
+          if (seasonYearFilter.size && !seasonYearFilter.has(item.year)) return false;
+          if (!parsed.words.length) return true;
+          const haystack = normalizeText([
+            item.id, seasonLabel(item), item.name, seasonDate(item.date),
+            'annee ' + item.year, 'saison ' + item.season, 'year ' + item.year, 'season ' + item.season,
+            (item.operators || []).join(' '), item.map,
+            (item.season_changes || []).join(' '), (item.midseason_changes || []).join(' '),
+          ].join(' '));
+          return parsed.words.every((word) => haystack.includes(word));
+        }
+
+        function seasonCard(item) {
+          const launch = (item.season_changes || [])
+            .map((line) => '<li>' + escapeHtml(line) + '</li>').join('');
+          const mid = (item.midseason_changes || [])
+            .map((line) => '<li>' + escapeHtml(line) + '</li>').join('');
+          const operators = (item.operators || []).filter(Boolean).join(' · ');
+          const map = item.map && item.map !== '—' && item.map !== '-'
+            ? '<p class="season-map"><span>Carte</span>' + escapeHtml(item.map) + '</p>' : '';
+          return (
+            '<details class="panel season-card" data-season="' + escapeHtml(item.id) + '">' +
+              '<summary>' +
+                '<span class="season-tag">' + seasonLabel(item) + '</span>' +
+                '<h3>' + escapeHtml(item.name || 'Opération') + '</h3>' +
+                '<span class="season-date">' + escapeHtml(seasonDate(item.date)) + '</span>' +
+                (operators ? '<span class="season-ops">' + escapeHtml(operators) + '</span>' : '') +
+                '<span class="season-caret" aria-hidden="true"></span>' +
+              '</summary>' +
+              '<div class="season-body">' +
+                '<div class="season-block"><h4>Lancement de la saison</h4>' +
+                  (launch ? '<ul>' + launch + '</ul>' : '<p class="muted">Aucun changement majeur documenté.</p>') +
+                '</div>' +
+                map +
+                '<div class="season-divider" role="separator"></div>' +
+                '<div class="season-block mid"><h4>Mi-saison</h4>' +
+                  (mid ? '<ul>' + mid + '</ul>' : '<p class="muted">Aucun changement majeur documenté.</p>') +
+                '</div>' +
+              '</div>' +
+            '</details>'
+          );
+        }
+
+        function renderSeasons() {
+          const box = $('seasonList');
+          if (!box) return;
+          const parsed = parseSeasonQuery(seasonQuery);
+          const items = SEASONS_DB.filter((item) => seasonMatches(item, parsed));
+          const count = $('seasonCount');
+          if (count) {
+            count.textContent = items.length + ' saison' + (items.length > 1 ? 's' : '') +
+              (items.length === SEASONS_DB.length ? '' : ' sur ' + SEASONS_DB.length);
+          }
+          box.innerHTML = items.length
+            ? items.map(seasonCard).join('')
+            : '<p class="muted season-empty">Aucune saison ne correspond à cette recherche.</p>';
+        }
+
+        function renderSeasonYears() {
+          const box = $('seasonYears');
+          if (!box) return;
+          const years = [...new Set(SEASONS_DB.map((item) => item.year))].sort((a, b) => a - b);
+          box.innerHTML =
+            '<button class="season-chip' + (seasonYearFilter.size ? '' : ' is-active') + '" data-season-year="all" type="button">Toutes</button>' +
+            years.map((year) =>
+              '<button class="season-chip' + (seasonYearFilter.has(year) ? ' is-active' : '') + '" data-season-year="' + year +
+              '" type="button" aria-pressed="' + seasonYearFilter.has(year) + '">Y' + year + '</button>').join('');
+        }
+
+        function wireSeasonUi() {
+          const search = $('seasonSearch');
+          const years = $('seasonYears');
+          const reset = $('seasonReset');
+          if (search) {
+            search.addEventListener('input', () => {
+              seasonQuery = search.value;
+              renderSeasons();
+            });
+          }
+          if (years) {
+            years.addEventListener('click', (event) => {
+              const button = event.target.closest('[data-season-year]');
+              if (!button) return;
+              const value = button.dataset.seasonYear;
+              if (value === 'all') seasonYearFilter.clear();
+              else {
+                const year = Number(value);
+                if (seasonYearFilter.has(year)) seasonYearFilter.delete(year);
+                else seasonYearFilter.add(year);
+              }
+              renderSeasonYears();
+              renderSeasons();
+            });
+          }
+          if (reset) {
+            reset.addEventListener('click', () => {
+              seasonYearFilter.clear();
+              seasonQuery = '';
+              if (search) search.value = '';
+              renderSeasonYears();
+              renderSeasons();
+            });
+          }
+        }
+
+        function renderYearSeasons() {
+          renderSeasonYears();
+          wireSeasonUi();
+          renderSeasons();
+        }
+
         function renderUpdates() {
           const box = $('updateList');
           const list = dataset.updates;
@@ -3676,6 +3905,24 @@
         /* ---------- Journal (changelog) ---------- */
 
         const CHANGELOG = [
+          {
+            version: '1.4.0',
+            date: '2026-12-07',
+            groups: {
+              fix: [],
+              add: [
+                'Historique complet des saisons : les 44 saisons depuis Y1S1 jusqu’à Y11S4, du plus récent au plus ancien, avec l’opération, la date, les agents sortis, la carte et les changements — hors corrections de bugs.',
+                'Chaque saison est coupée en deux : « Lancement de la saison » puis « Mi-saison », séparés par un trait léger.',
+                'Barre de recherche souple : « Y4S2 », « S2 Y4 », « A1 S4 », « année 4 saison 2 », « saison 2 année 4 », « season 2 year 4 », « years 4 season 2 », ou n’importe quel mot-clé (agent, carte, gadget, mécanique).',
+                'Filtres par année de Y1 à Y11, cumulables, plus un bouton Réinitialiser.',
+                'Chaque saison se déplie avec une flèche qui pivote ; les cartes montrent le nombre de changements et les agents de la saison.',
+              ],
+              change: [
+                'Le bloc de patchs généré par l’IA passe en complément, replié sous l’historique.',
+              ],
+              remove: [],
+            },
+          },
           {
             version: '1.3.7',
             date: '2026-12-07',
@@ -4938,6 +5185,7 @@
           renderMaps();
           renderMeta();
           renderUpdates();
+          renderYearSeasons();
           renderTech();
           renderChangelog();
           ['operators', 'maps', 'meta', 'updates'].forEach(renderGenState);
