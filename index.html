@@ -1659,6 +1659,16 @@
       .tier-body p { margin: 0 0 4px; font-size: 13px; line-height: 1.5; color: var(--text); }
       .tier-body p strong { color: var(--r6-red); font-weight: 600; margin-right: 4px; }
 
+      /* Onglet Méta : colonnes qui se replient au lieu de déborder sur mobile */
+      #metaComps.grid.two,
+      #metaMaps.grid.two,
+      #metaStrats.grid.two,
+      #metaBasics.grid.two {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+      }
+      #metaComps .tech, #metaMaps .tech, #metaStrats .tech, #metaBasics .tech { min-width: 0; }
+
     </style>
   </head>
   <body>
