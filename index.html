@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- Version de l'application : comparée à celle du dépôt GitHub au démarrage -->
-    <meta name="siege-version" content="1.5.2" />
+    <meta name="siege-version" content="1.5.3" />
     <title>Siege Tactics — Hub méta R6</title>
     <link
       rel="icon"
@@ -2351,7 +2351,7 @@
               if (!text) throw new Error('réponse sans contenu texte');
               return text;
             },
-            async chat({ key, model, system, messages, signal, maxTokens }) {
+            async chat({ key, model, system, messages, signal, maxTokens, images }) {
               const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model.id)}:generateContent`;
               const data = await fetchJson(url, {
                 method: 'POST',
@@ -2414,7 +2414,7 @@
               if (!text) throw new Error('réponse sans contenu texte');
               return text;
             },
-            async chat({ key, model, system, messages, signal, maxTokens }) {
+            async chat({ key, model, system, messages, signal, maxTokens, images }) {
               const data = await fetchJson('https://api.anthropic.com/v1/messages', {
                 method: 'POST',
                 headers: {
@@ -4864,6 +4864,18 @@
         /* ---------- Journal (changelog) ---------- */
 
         const CHANGELOG = [
+          {
+            version: '1.5.3',
+            date: '2026-12-07',
+            groups: {
+              fix: [
+                'Génération bloquée : sur Gemini et Claude, la fonction d’appel lisait une variable images non déclarée et plantait (« images is not defined ») avant la requête réseau — d’où l’écran vide et l’absence totale de stratégie. Corrigé sur les deux fournisseurs.',
+              ],
+              add: [],
+              change: [],
+              remove: [],
+            },
+          },
           {
             version: '1.5.2',
             date: '2026-12-07',
