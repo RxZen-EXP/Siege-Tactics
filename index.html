@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- Version de l'application : comparée à celle du dépôt GitHub au démarrage -->
-    <meta name="siege-version" content="1.6.0" />
+    <meta name="siege-version" content="1.6.1" />
     <title>Siege Tactics — Hub méta R6</title>
     <link
       rel="icon"
@@ -857,6 +857,11 @@
       .bp-map-stage { position: relative; line-height: 0; background: #05070a; }
       .bp-map-img { display: block; width: 100%; height: auto; }
       .bp-map-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+      .bp-map-pins { position: absolute; inset: 0; pointer-events: none; }
+      .bp-pin { position: absolute; transform: translate(-50%, -50%); width: clamp(18px, 4.4vw, 24px); height: clamp(18px, 4.4vw, 24px); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: clamp(10px, 2.6vw, 13px); font-weight: 700; color: #f8fafc; background: rgba(11, 15, 20, 0.94); border: 2px solid #e11d2e; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55); line-height: 1; }
+      .bp-pin-legend { display: grid; gap: 4px; margin: 8px 0 0; padding: 0; list-style: none; }
+      .bp-pin-legend li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.74rem; color: var(--muted); }
+      .bp-pin-legend .bp-pin-key { display: inline-flex; flex: 0 0 auto; width: 20px; height: 20px; border-radius: 50%; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 700; color: #f8fafc; background: rgba(11, 15, 20, 0.94); border: 2px solid #e11d2e; }
       .bp-map-missing { padding: 40px 20px; text-align: center; color: var(--muted-2); font-size: 0.85rem; }
       .bp-map-caption { padding: 8px 12px; font-size: 0.7rem; color: var(--muted-2); line-height: 1.4; }
       .bp-legend-note { color: var(--muted-2); font-size: 0.68rem; }
@@ -3725,6 +3730,7 @@
                 '<div class="bp-map-stage">' +
                   '<img class="bp-map-img" id="bpPlanImage" src="' + (planSrc ? planSrc : '') + '" alt="Plan officiel — ' + escapeHtml((map.nameFr || map.name) + ' ' + site.name) + '" />' +
                   '<svg class="bp-map-overlay" id="bpPlanOverlay" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Annotations tactiques"></svg>' +
+                  '<div class="bp-map-pins" id="bpPlanPins"></div>' +
                   (planFile ? '' : '<div class="bp-map-missing">Plan indisponible pour cette carte.</div>') +
                 '</div>' +
                 '<figcaption class="bp-map-caption">Plan officiel Ubisoft · ' + escapeHtml(map.name) + ' · ' + escapeHtml(site.name) + ' — vue automatique : ' + escapeHtml(site.floor) + ' (plan ' + planIndex + ' sur ' + planList.length + '). La zone hachurée jaune délimite le bomb site.</figcaption>' +
@@ -3740,7 +3746,7 @@
             return;
           }
 
-          out.innerHTML = planFigure + strategyMarkup(cached.strategy, cached.meta) + planMarkup(usablePlan, cached.planMeta);
+          out.innerHTML = planFigure + planPinLegend(usablePlan) + strategyMarkup(cached.strategy, cached.meta) + planMarkup(usablePlan, cached.planMeta);
           paintPlanOverlay(usablePlan, planFile, planIndex);
         }
 
@@ -3755,6 +3761,17 @@
             svg.setAttribute('preserveAspectRatio', 'none');
             const usable = plan && plan.planIndex === planIndex ? plan : null;
             svg.innerHTML = planSvg(usable, w, h);
+            const pins = $('bpPlanPins');
+            if (pins) {
+              if (!usable) {
+                pins.innerHTML = '';
+              } else {
+                const items = planItems(usable);
+                const spots = placeBadges(items);
+                pins.innerHTML = items.map((item, index) =>
+                  '<span class="bp-pin" style="left:' + spots[index].x + '%;top:' + spots[index].y + '%;border-color:' + (PLAN_COLORS[item.kind] || PLAN_COLORS.marker) + '">' + (index + 1) + '</span>').join('');
+              }
+            }
           };
           if (img.complete && img.naturalWidth) draw();
           else {
@@ -3794,6 +3811,14 @@
           '</article>';
         }
 
+        function planPinLegend(plan) {
+          const items = plan ? planItems(plan) : [];
+          if (!items.length) return '';
+          return '<ol class="bp-pin-legend">' + items.map((item, index) =>
+            '<li><span class="bp-pin-key" style="border-color:' + (PLAN_COLORS[item.kind] || PLAN_COLORS.marker) + '">' + (index + 1) + '</span>' +
+            '<span><strong>' + escapeHtml(item.label) + '</strong>' + (item.text ? ' — ' + escapeHtml(item.text) : '') + '</span></li>').join('') + '</ol>';
+        }
+
         function planMarkup(plan) {
           if (!plan || !(plan.zones || []).length) {
             return '<article class="panel bp-plan bp-plan-empty">' +
@@ -3803,14 +3828,6 @@
           }
           const summary = plan.summary ? '<p class="bp-plan-summary">' + escapeHtml(plan.summary) + '</p>' : '';
           const warning = plan.warning ? '<p class="bp-plan-warning">⚠ ' + escapeHtml(plan.warning) + '</p>' : '';
-          const items = planItems(plan);
-          const legend = items.length
-            ? '<ul class="bp-legend bp-legend-ai">' + items.map((item, index) => {
-                const color = PLAN_COLORS[item.kind] || PLAN_COLORS.marker;
-                return '<li class="bp-legend-item"><span class="bp-badge" style="background:' + color + '">' + (index + 1) + '</span>' +
-                  '<span><span class="bp-legend-label">' + escapeHtml(item.label) + '</span>' + (item.text ? ' — ' + escapeHtml(item.text) : '') + '</span></li>';
-              }).join('') + '</ul>'
-            : '';
           const notes = (plan.notes || []).length
             ? '<ul class="bp-plan-notes">' + plan.notes.map((note) => '<li>' + escapeHtml(note) + '</li>').join('') + '</ul>'
             : '';
@@ -3818,7 +3835,7 @@
           return '<article class="panel bp-plan">' +
             '<div class="bp-plan-head"><h2>Annotations du plan</h2>' + stamp + '</div>' +
             summary + warning +
-            planLegend() + legend + notes +
+            planLegend() + notes +
           '</article>';
         }
 
@@ -3866,7 +3883,7 @@
         /** Écarte les pastilles numérotées pour qu’aucun texte ne se superpose. */
         function placeBadges(items) {
           const placed = [];
-          const offsets = [[0, 0], [0, -5], [0, 5], [6, 0], [-6, 0], [6, -5], [-6, -5], [6, 5], [-6, 5], [10, 0], [-10, 0], [0, -9], [0, 9], [10, -8], [-10, -8], [10, 8], [-10, 8]];
+          const offsets = [[0, 0], [0, -7], [0, 7], [9, 0], [-9, 0], [9, -7], [-9, -7], [9, 7], [-9, 7], [15, 0], [-15, 0], [0, -14], [0, 14], [15, -11], [-15, -11], [15, 11], [-15, 11], [22, 0], [-22, 0], [0, -20], [0, 20], [22, -16], [-22, -16], [22, 16], [-22, 16]];
           items.forEach((item) => {
             const baseX = Number.isFinite(item.badge.x) ? item.badge.x : 50;
             const baseY = Number.isFinite(item.badge.y) ? item.badge.y : 50;
@@ -3877,7 +3894,7 @@
               const free = placed.every((other) => {
                 const dx = ((other.x - tryX) / 100) * 960;
                 const dy = ((other.y - tryY) / 100) * 540;
-                return Math.sqrt(dx * dx + dy * dy) >= 62;
+                return Math.sqrt(dx * dx + dy * dy) >= 104;
               });
               spot = { x: tryX, y: tryY };
               if (free) break;
@@ -3919,22 +3936,17 @@
 
           const items = planItems(plan);
           const spots = placeBadges(items);
-          const badges = items.map((item, index) => {
+          const leaders = items.map((item, index) => {
             const spot = spots[index];
-            const color = PLAN_COLORS[item.kind] || PLAN_COLORS.marker;
             const anchorX = px(item.badge.x);
             const anchorY = py(item.badge.y);
-            const moved = Math.sqrt(Math.pow(anchorX - px(spot.x), 2) + Math.pow(anchorY - py(spot.y), 2)) > 14;
-            const leader = moved && Number.isFinite(anchorX) && Number.isFinite(anchorY)
-              ? '<line x1="' + px(spot.x) + '" y1="' + py(spot.y) + '" x2="' + anchorX + '" y2="' + anchorY + '" stroke="' + color + '" stroke-width="1" stroke-dasharray="2 3" opacity="0.75" />'
-              : '';
-            return '<g>' + leader +
-              '<circle cx="' + px(spot.x) + '" cy="' + py(spot.y) + '" r="10" fill="#0b0f14" stroke="' + color + '" stroke-width="2" />' +
-              '<text x="' + px(spot.x) + '" y="' + (py(spot.y) + 4) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#f8fafc">' + (index + 1) + '</text>' +
-            '</g>';
+            if (!Number.isFinite(anchorX) || !Number.isFinite(anchorY)) return '';
+            const distance = Math.sqrt(Math.pow(anchorX - px(spot.x), 2) + Math.pow(anchorY - py(spot.y), 2));
+            if (distance < 18) return '';
+            return '<line x1="' + px(spot.x) + '" y1="' + py(spot.y) + '" x2="' + anchorX + '" y2="' + anchorY + '" stroke="' + (PLAN_COLORS[item.kind] || PLAN_COLORS.marker) + '" stroke-width="1" stroke-dasharray="2 3" opacity="0.8" vector-effect="non-scaling-stroke" />';
           }).join('');
 
-          return defs + zones + arrows + markers + badges;
+          return defs + zones + arrows + markers + leaders;
         }
 
         function planLegend() {
@@ -5038,6 +5050,20 @@
         /* ---------- Journal (changelog) ---------- */
 
         const CHANGELOG = [
+          {
+            version: '1.6.1',
+            date: '2026-12-07',
+            groups: {
+              fix: [
+                'Numéros du plan lisibles sur mobile : les pastilles sont dessinées en HTML à taille fixe (24 px) au lieu d’être mises à l’échelle avec l’image.',
+              ],
+              change: [
+                'La légende numérotée est affichée juste sous le plan, plus après toute la stratégie.',
+              ],
+              add: [],
+              remove: [],
+            },
+          },
           {
             version: '1.6.0',
             date: '2026-12-07',
