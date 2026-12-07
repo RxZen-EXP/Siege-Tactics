@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- Version de l'application : comparée à celle du dépôt GitHub au démarrage -->
-    <meta name="siege-version" content="1.5.7" />
+    <meta name="siege-version" content="1.6.0" />
     <title>Siege Tactics — Hub méta R6</title>
     <link
       rel="icon"
@@ -862,7 +862,9 @@
       .bp-legend-note { color: var(--muted-2); font-size: 0.68rem; }
       .bp-plan-summary { margin: 0 0 10px; font-size: 0.86rem; line-height: 1.5; color: var(--text); }
       .bp-plan-warning { margin: 0 0 10px; padding: 8px 10px; border-left: 2px solid #f59e0b; background: rgba(245, 158, 11, 0.08); font-size: 0.78rem; color: #fbbf24; }
-      .bp-legend-ai { flex-direction: column; gap: 4px; margin-top: 8px; }
+      .bp-legend-ai { flex-direction: column; gap: 6px; margin-top: 8px; }
+      .bp-legend-item { display: flex; align-items: flex-start; gap: 8px; }
+      .bp-badge { display: inline-flex; flex: 0 0 auto; width: 18px; height: 18px; border-radius: 50%; align-items: center; justify-content: center; font-size: 0.66rem; font-weight: 700; color: #0b0f14; }
       .bp-legend-ai li { font-size: 0.76rem; }
       .bp-legend-label { font-weight: 600; color: var(--text); }
       .map-accordion-card .season-body { padding: 4px 16px 14px; }
@@ -1922,7 +1924,6 @@
           <div class="panel bp-bar">
             <div class="bp-bar-main">
               <button class="btn btn-primary btn-sm" id="bpGenerate" type="button">Générer la stratégie</button>
-              <button class="btn btn-ghost btn-sm" id="bpGeneratePlan" type="button" disabled>Générer le plan</button>
             </div>
             <span class="bp-status" id="bpStatus">Aucune génération pour ce site.</span>
           </div>
@@ -3700,9 +3701,7 @@
 
           renderBpOutput(cached);
 
-          const planButton = $('bpGeneratePlan');
           const status = $('bpStatus');
-          if (planButton) planButton.disabled = !cached || !cached.strategy;
           if (status) {
             status.textContent = cached && cached.strategy
               ? 'Stratégie ' + BP_SIDE_LABEL[bpSide].toLowerCase() + ' générée le ' + seasonDate(cached.date || new Date().toISOString().slice(0, 10)) + '.'
@@ -3796,17 +3795,21 @@
         }
 
         function planMarkup(plan) {
-          if (!plan || !plan.zones) {
+          if (!plan || !(plan.zones || []).length) {
             return '<article class="panel bp-plan bp-plan-empty">' +
               '<h2>Annotations du plan</h2>' +
-              '<p class="muted">Pas encore d’annotations. Clique sur « Générer le plan » : le modèle relit la stratégie, lit le plan officiel et renvoie les zones, flèches et repères en JSON brut.</p>' +
+              '<p class="muted">Un seul bouton : « Générer la stratégie » produit l’analyse écrite puis annote le plan officiel de l’étage, avec zones numérotées et légende.</p>' +
             '</article>';
           }
           const summary = plan.summary ? '<p class="bp-plan-summary">' + escapeHtml(plan.summary) + '</p>' : '';
           const warning = plan.warning ? '<p class="bp-plan-warning">⚠ ' + escapeHtml(plan.warning) + '</p>' : '';
-          const aiLegend = (plan.legend || []).length
-            ? '<ul class="bp-legend bp-legend-ai">' + plan.legend.map((item) =>
-                '<li><span class="bp-legend-label">' + escapeHtml(item.label) + '</span>' + (item.text ? ' — ' + escapeHtml(item.text) : '') + '</li>').join('') + '</ul>'
+          const items = planItems(plan);
+          const legend = items.length
+            ? '<ul class="bp-legend bp-legend-ai">' + items.map((item, index) => {
+                const color = PLAN_COLORS[item.kind] || PLAN_COLORS.marker;
+                return '<li class="bp-legend-item"><span class="bp-badge" style="background:' + color + '">' + (index + 1) + '</span>' +
+                  '<span><span class="bp-legend-label">' + escapeHtml(item.label) + '</span>' + (item.text ? ' — ' + escapeHtml(item.text) : '') + '</span></li>';
+              }).join('') + '</ul>'
             : '';
           const notes = (plan.notes || []).length
             ? '<ul class="bp-plan-notes">' + plan.notes.map((note) => '<li>' + escapeHtml(note) + '</li>').join('') + '</ul>'
@@ -3815,7 +3818,7 @@
           return '<article class="panel bp-plan">' +
             '<div class="bp-plan-head"><h2>Annotations du plan</h2>' + stamp + '</div>' +
             summary + warning +
-            planLegend() + aiLegend + notes +
+            planLegend() + legend + notes +
           '</article>';
         }
 
@@ -3828,6 +3831,61 @@
           cover: '#64748b',
           marker: '#38bdf8',
         };
+
+        /** Éléments numérotés du plan : zones, puis flèches, puis repères. */
+        function planItems(plan) {
+          const items = [];
+          (plan.zones || []).forEach((zone) => {
+            const points = (zone.points || []).map((point) => [Number(point[0]), Number(point[1])]);
+            if (points.length < 3) return;
+            const cx = points.reduce((total, point) => total + point[0], 0) / points.length;
+            const cy = points.reduce((total, point) => total + point[1], 0) / points.length;
+            items.push({ kind: zone.kind || 'site', label: zone.label || 'Zone', text: zone.text || '', badge: { x: cx, y: cy } });
+          });
+          (plan.arrows || []).forEach((arrow) => {
+            const from = arrow.from || [0, 0];
+            const to = arrow.to || [0, 0];
+            items.push({
+              kind: 'path',
+              label: arrow.label || 'Axe',
+              text: arrow.text || '',
+              badge: { x: (Number(from[0]) + Number(to[0])) / 2, y: (Number(from[1]) + Number(to[1])) / 2 },
+            });
+          });
+          (plan.markers || []).forEach((marker) => {
+            items.push({
+              kind: PLAN_COLORS[marker.kind] ? marker.kind : 'marker',
+              label: marker.label || 'Repère',
+              text: marker.text || '',
+              badge: { x: Number(marker.x), y: Number(marker.y) },
+            });
+          });
+          return items;
+        }
+
+        /** Écarte les pastilles numérotées pour qu’aucun texte ne se superpose. */
+        function placeBadges(items) {
+          const placed = [];
+          const offsets = [[0, 0], [0, -5], [0, 5], [6, 0], [-6, 0], [6, -5], [-6, -5], [6, 5], [-6, 5], [10, 0], [-10, 0], [0, -9], [0, 9], [10, -8], [-10, -8], [10, 8], [-10, 8]];
+          items.forEach((item) => {
+            const baseX = Number.isFinite(item.badge.x) ? item.badge.x : 50;
+            const baseY = Number.isFinite(item.badge.y) ? item.badge.y : 50;
+            let spot = { x: baseX, y: baseY };
+            for (let index = 0; index < offsets.length; index += 1) {
+              const tryX = Math.max(3, Math.min(97, baseX + offsets[index][0]));
+              const tryY = Math.max(5, Math.min(95, baseY + offsets[index][1]));
+              const free = placed.every((other) => {
+                const dx = ((other.x - tryX) / 100) * 960;
+                const dy = ((other.y - tryY) / 100) * 540;
+                return Math.sqrt(dx * dx + dy * dy) >= 62;
+              });
+              spot = { x: tryX, y: tryY };
+              if (free) break;
+            }
+            placed.push(spot);
+          });
+          return placed;
+        }
 
         function planSvg(plan, width, height) {
           const defs = '<defs>' +
@@ -3844,35 +3902,39 @@
             const kind = PLAN_COLORS[zone.kind] ? zone.kind : 'site';
             const points = (zone.points || []).map((point) => px(point[0]) + ',' + py(point[1])).join(' ');
             if (!points) return '';
-            const fill = kind === 'site' ? 'rgba(225,29,46,0.26)' : kind === 'power' ? 'rgba(34,197,94,0.22)' : kind === 'danger' ? 'rgba(245,158,11,0.24)' : 'rgba(168,85,247,0.26)';
-            const cx = (zone.points || []).reduce((total, point) => total + Number(point[0]), 0) / Math.max(1, (zone.points || []).length);
-            const cy = (zone.points || []).reduce((total, point) => total + Number(point[1]), 0) / Math.max(1, (zone.points || []).length);
-            return '<g>' +
-              '<polygon points="' + points + '" fill="' + fill + '" stroke="' + PLAN_COLORS[kind] + '" stroke-width="1.4" stroke-dasharray="5 3" vector-effect="non-scaling-stroke" opacity="0.95" />' +
-              (zone.label ? '<text x="' + px(cx) + '" y="' + py(cy) + '" text-anchor="middle" font-size="13" font-weight="600" fill="#fff" stroke="#0b0f14" stroke-width="3" paint-order="stroke">' + escapeHtml(String(zone.label).slice(0, 22)) + '</text>' : '') +
-            '</g>';
+            const fill = kind === 'site' ? 'rgba(225,29,46,0.24)' : kind === 'power' ? 'rgba(34,197,94,0.20)' : kind === 'danger' ? 'rgba(245,158,11,0.22)' : 'rgba(168,85,247,0.24)';
+            return '<polygon points="' + points + '" fill="' + fill + '" stroke="' + PLAN_COLORS[kind] + '" stroke-width="1.6" stroke-dasharray="6 3" vector-effect="non-scaling-stroke" opacity="0.95" />';
           }).join('');
 
           const arrows = (plan.arrows || []).map((arrow) => {
             const from = arrow.from || [arrow.x1, arrow.y1];
             const to = arrow.to || [arrow.x2, arrow.y2];
-            const midX = (px(from[0]) + px(to[0])) / 2;
-            const midY = (py(from[1]) + py(to[1])) / 2;
-            return '<g>' +
-              '<line x1="' + px(from[0]) + '" y1="' + py(from[1]) + '" x2="' + px(to[0]) + '" y2="' + py(to[1]) + '" stroke="' + PLAN_COLORS.path + '" stroke-width="2.6" marker-end="url(#bpArrow)" vector-effect="non-scaling-stroke" opacity="0.95" />' +
-              (arrow.label ? '<text x="' + midX + '" y="' + (midY - 6) + '" text-anchor="middle" font-size="12" fill="' + PLAN_COLORS.path + '" stroke="#0b0f14" stroke-width="2.6" paint-order="stroke">' + escapeHtml(String(arrow.label).slice(0, 18)) + '</text>' : '') +
-            '</g>';
+            return '<line x1="' + px(from[0]) + '" y1="' + py(from[1]) + '" x2="' + px(to[0]) + '" y2="' + py(to[1]) + '" stroke="' + PLAN_COLORS.path + '" stroke-width="2.6" marker-end="url(#bpArrow)" vector-effect="non-scaling-stroke" opacity="0.95" />';
           }).join('');
 
           const markers = (plan.markers || []).map((marker) => {
             const kind = PLAN_COLORS[marker.kind] ? marker.kind : 'marker';
-            return '<g>' +
-              '<circle cx="' + px(marker.x) + '" cy="' + py(marker.y) + '" r="6" fill="' + PLAN_COLORS[kind] + '" stroke="#0b0f14" stroke-width="1.6" />' +
-              (marker.label ? '<text x="' + (px(marker.x) + 9) + '" y="' + (py(marker.y) + 4) + '" font-size="12" fill="#e6ebf2" stroke="#0b0f14" stroke-width="2.6" paint-order="stroke">' + escapeHtml(String(marker.label).slice(0, 20)) + '</text>' : '') +
+            return '<circle cx="' + px(marker.x) + '" cy="' + py(marker.y) + '" r="5" fill="' + PLAN_COLORS[kind] + '" stroke="#0b0f14" stroke-width="1.4" />';
+          }).join('');
+
+          const items = planItems(plan);
+          const spots = placeBadges(items);
+          const badges = items.map((item, index) => {
+            const spot = spots[index];
+            const color = PLAN_COLORS[item.kind] || PLAN_COLORS.marker;
+            const anchorX = px(item.badge.x);
+            const anchorY = py(item.badge.y);
+            const moved = Math.sqrt(Math.pow(anchorX - px(spot.x), 2) + Math.pow(anchorY - py(spot.y), 2)) > 14;
+            const leader = moved && Number.isFinite(anchorX) && Number.isFinite(anchorY)
+              ? '<line x1="' + px(spot.x) + '" y1="' + py(spot.y) + '" x2="' + anchorX + '" y2="' + anchorY + '" stroke="' + color + '" stroke-width="1" stroke-dasharray="2 3" opacity="0.75" />'
+              : '';
+            return '<g>' + leader +
+              '<circle cx="' + px(spot.x) + '" cy="' + py(spot.y) + '" r="10" fill="#0b0f14" stroke="' + color + '" stroke-width="2" />' +
+              '<text x="' + px(spot.x) + '" y="' + (py(spot.y) + 4) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#f8fafc">' + (index + 1) + '</text>' +
             '</g>';
           }).join('');
 
-          return defs + zones + arrows + markers;
+          return defs + zones + arrows + markers + badges;
         }
 
         function planLegend() {
@@ -3925,28 +3987,41 @@
         }
 
         function bpPlanPrompt(strategy) {
+          const isDefense = bpSide === 'defense';
           return bpContext() + '\n\n' +
-            'Tu vois le plan officiel de l\'étage (vue du dessus, fournie en image). Lis-le : repère les murs, les salles du bomb site, les couloirs et les accès. ' +
-            'CODE COULEUR DU BLUEPRINT : la zone hachurée jaune délimite le bomb site (les salles à défendre), les murs destructibles sont en tirets rouges, les trappes de sol en damier jaune et noir, les lignes de vue mur en flèches rouges, les lignes de vue sol en flèches brun-rouge. Le contour du site se lit sur la zone jaune, pas au feeling. ' +
-            'Tu ne redessines rien, tu renvoies des coordonnées que le script de l\'app va peindre par-dessus l\'image.\n' +
-            'Analyse déjà produite (à respecter) :\n' + JSON.stringify({
+            'ÉTAPE 2 — ANNOTATION DU PLAN OFFICIEL. L’image fournie est le blueprint de l’étage, 960 × 540. ' +
+            'Tu la LIS, tu ne la redessines pas : tu renvoies des coordonnées que le script peint par-dessus.\n\n' +
+            'PROTOCOLE DE LECTURE, dans cet ordre :\n' +
+            '1. La zone hachurée JAUNE est la délimitation exacte du bomb site : elle sert de référence pour les zones "site", tu ne la devines jamais.\n' +
+            '2. Les murs blancs épais sont la structure. Chaque sommet de polygone tombe sur un mur visible, jamais au milieu d’une pièce ni dehors.\n' +
+            '3. Murs destructibles = tirets rouges. Trappes de sol = damier jaune et noir. Lignes de vue = flèches rouges ou brun-rouge.\n' +
+            '4. Accès extérieurs (fenêtres, portes, escalier, toit) = points de départ des flèches.\n\n' +
+            'CALIBRAGE : x en % de la largeur de l’image (0 = bord gauche, 100 = bord droit), y en % de la hauteur (0 = haut, 100 = bas). Centre de l’image = (50, 50). Arrondis au demi-point.\n\n' +
+            'GÉOMÉTRIE — RÈGLES IMPÉRATIVES :\n' +
+            '- 3 à 5 zones au total, jamais plus.\n' +
+            '- 1 à 2 zones "site" : une par salle du BP, contour collé aux murs, 4 à 8 points, surface entre 2 % et 25 % de l’image.\n' +
+            '- 1 zone "power" maximum, posée sur une position forte précise. 1 à 2 zones "danger", sur un couloir ou un angle réellement exposé.\n' +
+            '- 2 à 4 flèches : départ sur un accès exact, arrivée sur un point précis du site, longueur minimale 8 % de la largeur. Aucune flèche décorative.\n' +
+            '- 2 à 4 repères ponctuels (markers) : agent ou gadget, posés sur la pièce réelle.\n' +
+            '- Un polygone ne couvre jamais la rue, le décor extérieur ou un autre étage. En cas de doute, réduis à la pièce.\n' +
+            '- Deux éléments ne partagent pas le même point : chaque label désigne une zone différente.\n\n' +
+            'TEXTE : "label" de 1 à 3 mots, unique. "text" = 12 mots max qui disent quoi faire ici. ' +
+            'La carte n’affiche que des numéros, la légende est construite par l’app à partir de tes labels.\n\n' +
+            'Analyse déjà produite, à respecter :\n' + JSON.stringify({
               verdict: strategy.verdict,
               sections: (strategy.sections || []).map((section) => section.title + ': ' + (section.items || []).slice(0, 4).join(' | ')),
             }) + '\n\n' +
-            'FORMAT : JSON brut uniquement. Aucune balise de code, aucun commentaire, aucun texte avant ou après, aucun champ en trop. ' +
-            'Coordonnées en POURCENTAGE de l\'image : x de 0 (gauche) à 100 (droite), y de 0 (haut) à 100 (bas). Chaque point tombe sur la bonne pièce visible.\n' +
-            '{"floor":"étage lu sur le plan","summary":"1 phrase de lecture du plan",' +
-            '"zones":[{"label":"Bureau du PDG","kind":"site","points":[[x,y],[x,y],[x,y],[x,y]]}],' +
-            '"arrows":[{"from":[x,y],"to":[x,y],"label":"push toit"}],' +
-            '"markers":[{"x":50,"y":40,"label":"Bandit","kind":"power"}],' +
-            '"legend":[{"label":"Bureau du PDG","text":"les deux salles à défendre"}],' +
-            '"notes":["2 à 4 repères de lecture"]}\n\n' +
-            'Contraintes : kind ∈ site | power | danger | plant. ' +
-            '4 à 8 zones : la zone jaune du blueprint en "site" (une à deux salles, contour qui suit ses bords), 1 à 2 power positions, 2 à 3 zones mortelles, la default plant en "plant". ' +
-            '4 à 7 flèches (' + (bpSide === 'defense' ? 'arrivées des attaquants depuis l\'extérieur vers le site' : 'pushs et flancs de l\'attaque vers le site') + '), ' +
-            '0 à 4 markers, 3 à 6 entrées de légende (une par élément important, texte de 10 mots max). ' +
-            'Polygones de 3 à 6 points qui suivent les murs visibles. ' +
-            'Si le plan fourni ne correspond pas à l\'étage du site, ajoute "planWarning":"ce que tu vois réellement" et annote quand même.';
+            'FORMAT : JSON brut unique, sans balise, sans commentaire, sans texte avant ou après, sans champ en trop.\n' +
+            '{"floor":"étage lu sur le plan","summary":"1 phrase de lecture",' +
+            '"zones":[{"label":"Bureau du PDG","kind":"site","points":[[46,34],[58,34],[58,46],[46,46]],"text":"les deux salles du site"}],' +
+            '"arrows":[{"from":[50,8],"to":[50,30],"label":"Toit","text":"entrée par le toit"}],' +
+            '"markers":[{"x":44,"y":38,"label":"Bandit","kind":"power","text":"mur du salon"}],' +
+            '"notes":["2 à 4 repères de lecture"]}\n' +
+            'kind ∈ site | power | danger | plant. ' +
+            'Si le plan ne correspond pas à l’étage du site, ajoute "planWarning":"ce que tu vois réellement" et annote quand même. ' +
+            (isDefense
+              ? 'Ici tu annotes la DÉFENSE : le site, les positions fortes, les zones mortelles à couvrir, les axes par lesquels l’attaque entre.'
+              : 'Ici tu annotes l’ATTAQUE : les accès à ouvrir, les angles gagnants, les axes de push et les zones où la défense t’attend.');
         }
 
         async function bpCallModel(system, prompt, maxTokens, images) {
@@ -3990,10 +4065,10 @@
           const status = $('bpStatus');
           const original = button ? button.textContent : '';
           if (button) { button.disabled = true; button.textContent = 'Génération…'; }
-          if (status) status.textContent = 'Analyse du site en cours…';
+          if (status) status.textContent = 'Étape 1 sur 2 : stratégie du site…';
 
           try {
-            const { json, model } = await bpCallModel(BP_SYSTEM, bpStrategyPrompt(), 3072);
+            const { json, model } = await bpCallModel(BP_SYSTEM, bpStrategyPrompt(), 4096);
             const entry = bpCache[bpId(bpCurrent.map.id, bpCurrent.site.id, bpSide)] || {};
             entry.strategy = {
               verdict: json.verdict || '',
@@ -4003,68 +4078,87 @@
             };
             entry.date = new Date().toISOString().slice(0, 10);
             entry.meta = { date: entry.date, model, side: bpSide };
+            entry.plan = null;
+            entry.planMeta = null;
             bpCache[bpId(bpCurrent.map.id, bpCurrent.site.id, bpSide)] = entry;
             saveBpCache();
             renderBpView();
-            toast('Stratégie générée. Tu peux lancer le plan.');
-            // Étape 2 : le plan réutilise la stratégie.
-            await generateBpPlan(true);
+
+            if (status) status.textContent = 'Étape 2 sur 2 : annotations du plan…';
+            try {
+              await generateBpPlan({ auto: true });
+              if (status) status.textContent = 'Stratégie et annotations générées le ' + seasonDate(entry.date) + '.';
+            } catch (planError) {
+              if (status) status.textContent = 'Stratégie prête, annotations KO : ' + (planError && planError.message ? planError.message : 'génération impossible');
+            }
           } catch (error) {
             if (status) status.textContent = 'Échec : ' + (error && error.message ? error.message : 'génération impossible');
+          } finally {
             if (button) { button.disabled = false; button.textContent = original; }
-            return;
           }
-          if (button) { button.disabled = false; button.textContent = original; }
         }
 
-        async function generateBpPlan(auto) {
+        async function generateBpPlan(options) {
           if (!bpCurrent) return;
+          const opts = options || {};
           const key = bpId(bpCurrent.map.id, bpCurrent.site.id, bpSide);
           const entry = bpCache[key];
-          if (!entry || !entry.strategy) {
-            toast('Génère d’abord la stratégie : les annotations s’appuient dessus.', true);
-            return;
-          }
-          const button = $('bpGeneratePlan');
-          const status = $('bpStatus');
-          const original = button ? button.textContent : '';
-          if (button) { button.disabled = true; button.textContent = 'Annotation…'; }
-          if (status) status.textContent = 'Étape 2 : le modèle annote le plan…';
+          if (!entry || !entry.strategy) throw new Error('stratégie absente');
 
-          try {
-            const planImage = await planImagePayload(bpCurrent.map.id, planIndexFor(bpCurrent.map, bpCurrent.site));
-            if (!planImage && status) status.textContent = 'Plan introuvable (assets/maps) : annotation en mode texte.';
-            let result;
+          const status = $('bpStatus');
+          const planIndex = planIndexFor(bpCurrent.map, bpCurrent.site);
+          const planImage = await planImagePayload(bpCurrent.map.id, planIndex);
+          const basePrompt = bpPlanPrompt(entry.strategy);
+
+          let json = null;
+          let model = '';
+          let lastError = null;
+
+          for (let attempt = 0; attempt < 2; attempt += 1) {
+            const prompt = attempt === 0
+              ? basePrompt
+              : basePrompt + '\n\nCORRECTION : ta réponse précédente n’avait pas assez de zones exploitables. Renvoie uniquement le JSON, avec 3 à 5 zones dont le contour colle à la zone jaune et aux murs visibles.';
             try {
-              result = await bpCallModel(BP_SYSTEM, bpPlanPrompt(entry.strategy), 3072, planImage ? [planImage] : []);
-            } catch (visionError) {
-              // Certains modèles refusent les images : on relance sans, le plan reste annoté en texte.
-              const message = String((visionError && visionError.message) || '');
-              if (!planImage || !/image|media|inline|vision|modality|unsupported/i.test(message)) throw visionError;
-              if (status) status.textContent = 'Modèle sans vision : annotation textuelle du plan…';
-              result = await bpCallModel(BP_SYSTEM, bpPlanPrompt(entry.strategy) + '\n\nSans image : déduis les positions de ta connaissance du plan, et signale-le dans planWarning.', 3072, []);
+              let raw;
+              try {
+                raw = await bpCallModel(BP_SYSTEM, prompt, 4096, planImage ? [planImage] : []);
+              } catch (visionError) {
+                const message = String((visionError && visionError.message) || '');
+                if (!planImage || !/image|media|inline|vision|modality|unsupported/i.test(message)) throw visionError;
+                if (status) status.textContent = 'Modèle sans vision : annotation textuelle du plan…';
+                raw = await bpCallModel(BP_SYSTEM, prompt + '\n\nSans image : déduis les positions de ta connaissance du plan, et signale-le dans planWarning.', 4096, []);
+              }
+              json = raw.json;
+              model = raw.model;
+              lastError = null;
+            } catch (error) {
+              lastError = error;
+              json = null;
             }
-            const { json, model } = result;
-            entry.plan = {
-              planIndex: planIndexFor(bpCurrent.map, bpCurrent.site),
-              set: planSetFor(bpCurrent.map.id),
-              floor: json.floor || bpCurrent.site.floor,
-              summary: json.summary ? String(json.summary).slice(0, 220) : '',
-              zones: normalizeZones(json.zones),
-              arrows: normalizeArrows(json.arrows),
-              markers: normalizeMarkers(json.markers),
-              legend: Array.isArray(json.legend) ? json.legend.filter((item) => item && item.label).slice(0, 8).map((item) => ({ label: String(item.label).slice(0, 30), text: String(item.text || '').slice(0, 90) })) : [],
-              notes: Array.isArray(json.notes) ? json.notes.slice(0, 4) : [],
-              warning: json.planWarning ? String(json.planWarning).slice(0, 160) : '',
-            };
-            entry.planMeta = { date: new Date().toISOString().slice(0, 10), model };
-            saveBpCache();
-            renderBpView();
-            if (!auto) toast('Plan annoté.');
-          } catch (error) {
-            if (status) status.textContent = 'Échec du plan : ' + (error && error.message ? error.message : 'génération impossible');
+            if (json) {
+              const zones = normalizeZones(json.zones);
+              if (zones.length >= 2) break;
+            }
+            if (attempt === 1 && lastError) throw lastError;
           }
-          if (button) { button.disabled = false; button.textContent = original; }
+
+          if (!json) throw lastError || new Error('réponse illisible');
+
+          entry.plan = {
+            planIndex,
+            set: planSetFor(bpCurrent.map.id),
+            floor: json.floor ? String(json.floor).slice(0, 40) : bpCurrent.site.floor,
+            summary: json.summary ? String(json.summary).slice(0, 220) : '',
+            zones: normalizeZones(json.zones),
+            arrows: normalizeArrows(json.arrows),
+            markers: normalizeMarkers(json.markers),
+            notes: Array.isArray(json.notes) ? json.notes.slice(0, 4).map((note) => String(note).slice(0, 140)) : [],
+            warning: json.planWarning ? String(json.planWarning).slice(0, 160) : '',
+          };
+          entry.planMeta = { date: new Date().toISOString().slice(0, 10), model };
+          saveBpCache();
+          if (!opts.auto && status) status.textContent = 'Annotations générées.';
+          renderBpView();
         }
 
         async function planImagePayload(mapId, planIndex) {
@@ -4089,43 +4183,101 @@
 
         const PLAN_KINDS = ['site', 'power', 'danger', 'plant'];
 
+        function roundCoord(value) {
+          const number = Number(value);
+          if (!Number.isFinite(number)) return null;
+          return Math.round(Math.max(0, Math.min(100, number)) * 2) / 2;
+        }
+
+        function polygonArea(points) {
+          let total = 0;
+          for (let index = 0; index < points.length; index += 1) {
+            const current = points[index];
+            const next = points[(index + 1) % points.length];
+            total += current[0] * next[1] - next[0] * current[1];
+          }
+          return Math.abs(total) / 2;
+        }
+
+        function centroidOf(points) {
+          return points.reduce((total, point) => [total[0] + point[0] / points.length, total[1] + point[1] / points.length], [0, 0]);
+        }
+
         function normalizeZones(zones) {
           if (!Array.isArray(zones)) return [];
-          return zones
-            .filter((zone) => zone && Array.isArray(zone.points) && zone.points.length >= 3)
-            .slice(0, 10)
-            .map((zone) => ({
-              label: String(zone.label || 'Zone').slice(0, 30),
-              kind: PLAN_KINDS.includes(zone.kind) ? zone.kind : 'site',
-              points: zone.points
-                .slice(0, 8)
-                .map((point) => [Math.max(0, Math.min(100, Number(point[0]) || 0)), Math.max(0, Math.min(100, Number(point[1]) || 0))]),
-            }));
+          const limits = { site: 2, power: 1, danger: 2, plant: 1 };
+          const seen = { site: 0, power: 0, danger: 0, plant: 0 };
+          const kept = [];
+          const labels = new Set();
+          zones.forEach((zone) => {
+            if (!zone || !Array.isArray(zone.points)) return;
+            const kind = PLAN_KINDS.includes(zone.kind) ? zone.kind : 'site';
+            if (seen[kind] >= limits[kind]) return;
+            const points = [];
+            zone.points.slice(0, 8).forEach((point) => {
+              if (!Array.isArray(point)) return;
+              const x = roundCoord(point[0]);
+              const y = roundCoord(point[1]);
+              if (x === null || y === null) return;
+              const last = points[points.length - 1];
+              if (last && last[0] === x && last[1] === y) return;
+              points.push([x, y]);
+            });
+            if (points.length < 3) return;
+            // Surface en % de l'image : un site fait 2 à 20 %, une pièce isolée moins encore.
+            const share = (polygonArea(points) / 10000) * 100;
+            if (share < 0.7 || share > 22) return;
+            const center = centroidOf(points);
+            const clash = kept.some((other) => {
+              const otherCenter = centroidOf(other.points);
+              return Math.abs(otherCenter[0] - center[0]) < 3.5 && Math.abs(otherCenter[1] - center[1]) < 3.5;
+            });
+            if (clash) return;
+            const label = String(zone.label || 'Zone').slice(0, 28);
+            if (labels.has(label.toLowerCase())) return;
+            labels.add(label.toLowerCase());
+            seen[kind] += 1;
+            kept.push({ label, kind, points, text: String(zone.text || '').slice(0, 90) });
+          });
+          return kept;
         }
 
         function normalizeArrows(arrows) {
           if (!Array.isArray(arrows)) return [];
-          return arrows
-            .filter((arrow) => arrow && arrow.from && arrow.to)
-            .slice(0, 10)
-            .map((arrow) => ({
-              from: [Math.max(0, Math.min(100, Number(arrow.from[0]) || 0)), Math.max(0, Math.min(100, Number(arrow.from[1]) || 0))],
-              to: [Math.max(0, Math.min(100, Number(arrow.to[0]) || 0)), Math.max(0, Math.min(100, Number(arrow.to[1]) || 0))],
-              label: arrow.label ? String(arrow.label).slice(0, 22) : '',
-            }));
+          const kept = [];
+          arrows.forEach((arrow) => {
+            if (!arrow || !Array.isArray(arrow.from) || !Array.isArray(arrow.to)) return;
+            const from = [roundCoord(arrow.from[0]), roundCoord(arrow.from[1])];
+            const to = [roundCoord(arrow.to[0]), roundCoord(arrow.to[1])];
+            if (from[0] === null || from[1] === null || to[0] === null || to[1] === null) return;
+            const length = Math.sqrt(Math.pow(to[0] - from[0], 2) + Math.pow((to[1] - from[1]) * 540 / 960, 2));
+            if (length < 8 || length > 70) return;
+            const duplicate = kept.some((other) => Math.abs(other.to[0] - to[0]) < 4 && Math.abs(other.to[1] - to[1]) < 4);
+            if (duplicate) return;
+            kept.push({ from, to, label: String(arrow.label || 'Axe').slice(0, 20), text: String(arrow.text || '').slice(0, 90) });
+          });
+          return kept.slice(0, 4);
         }
 
         function normalizeMarkers(markers) {
           if (!Array.isArray(markers)) return [];
-          return markers
-            .filter((marker) => marker && Number.isFinite(Number(marker.x)))
-            .slice(0, 6)
-            .map((marker) => ({
-              x: Math.max(0, Math.min(100, Number(marker.x))),
-              y: Math.max(0, Math.min(100, Number(marker.y))),
-              label: String(marker.label || 'Repère').slice(0, 24),
+          const kept = [];
+          markers.forEach((marker) => {
+            if (!marker) return;
+            const x = roundCoord(marker.x);
+            const y = roundCoord(marker.y);
+            if (x === null || y === null) return;
+            const duplicate = kept.some((other) => Math.abs(other.x - x) < 3 && Math.abs(other.y - y) < 3);
+            if (duplicate) return;
+            kept.push({
+              x,
+              y,
+              label: String(marker.label || 'Repère').slice(0, 22),
               kind: ['power', 'danger', 'plant', 'site', 'marker'].includes(marker.kind) ? marker.kind : 'marker',
-            }));
+              text: String(marker.text || '').slice(0, 90),
+            });
+          });
+          return kept.slice(0, 4);
         }
 
         function wireBpView() {
@@ -4138,11 +4290,6 @@
           if (generate && !generate.dataset.wired) {
             generate.dataset.wired = '1';
             generate.addEventListener('click', () => generateBpStrategy());
-          }
-          const plan = $('bpGeneratePlan');
-          if (plan && !plan.dataset.wired) {
-            plan.dataset.wired = '1';
-            plan.addEventListener('click', () => generateBpPlan(false));
           }
           const sideSwitch = $('bpSideSwitch');
           if (sideSwitch && !sideSwitch.dataset.wired) {
@@ -4891,6 +5038,27 @@
         /* ---------- Journal (changelog) ---------- */
 
         const CHANGELOG = [
+          {
+            version: '1.6.0',
+            date: '2026-12-07',
+            groups: {
+              fix: [
+                'Annotations précises : les textes ne se superposent plus. Le plan n’affiche que des numéros, placés automatiquement à distance les uns des autres, et la légende numérotée correspondante est construite par l’app.',
+                'Zones aberrantes supprimées : polygone hors murs, surface trop grande ou trop petite, doublons de label ou de position, flèche trop courte, repère en double.',
+                'Prompt d’annotation réécrit : protocole de lecture en 4 étapes, calibrage en % de l’image, plafonds stricts (2 sites, 1 power, 2 dangers, 4 flèches, 4 repères) et obligation de coller les sommets aux murs visibles.',
+                'Si le modèle rend moins de deux zones exploitables, un second appel de correction est lancé automatiquement.',
+              ],
+              add: [
+                'Un seul bouton : « Générer la stratégie » produit l’analyse écrite puis annonce et génère les annotations du plan dans la même action.',
+              ],
+              change: [
+                'Budget de sortie relevé à 4096 tokens pour la stratégie comme pour l’annotation.',
+              ],
+              remove: [
+                'Le bouton séparé « Générer le plan ».',
+              ],
+            },
+          },
           {
             version: '1.5.7',
             date: '2026-12-07',
