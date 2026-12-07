@@ -4,7 +4,72 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- Version de l'application : comparée à celle du dépôt GitHub au démarrage -->
-    <meta name="siege-version" content="1.3.0" />
+    <meta name="siege-version" content="1.3.1" />
+    <!-- Une mise à jour installée remplace le document avant tout rendu : pas
+         d'aperçu de l'ancienne version, et aucun retour arrière possible dessus. -->
+    <style id="bootGuard">html{visibility:hidden}</style>
+    <script>
+      (function () {
+        'use strict';
+        var guard = document.getElementById('bootGuard');
+        var reveal = function () {
+          if (guard && guard.parentNode) guard.parentNode.removeChild(guard);
+        };
+        var readJson = function (key, storage) {
+          try {
+            return JSON.parse(storage.getItem(key) || 'null');
+          } catch (error) {
+            return null;
+          }
+        };
+        var parse = function (value) {
+          return String(value || '0').split('.').map(function (part) {
+            return parseInt(part, 10) || 0;
+          });
+        };
+        var isNewer = function (a, b) {
+          var left = parse(a);
+          var right = parse(b);
+          var length = Math.max(left.length, right.length);
+          for (var i = 0; i < length; i += 1) {
+            if ((left[i] || 0) > (right[i] || 0)) return true;
+            if ((left[i] || 0) < (right[i] || 0)) return false;
+          }
+          return false;
+        };
+
+        var build = readJson('siege.build', localStorage);
+        var meta = document.querySelector('meta[name="siege-version"]');
+        if (!build || typeof build.html !== 'string' || !build.version || !isNewer(build.version, meta ? meta.content : '0')) {
+          reveal();
+          return;
+        }
+
+        // La page reste masquée jusqu'au remplacement : l'ancienne version ne
+        // s'affiche jamais, même une fraction de seconde.
+        var apply = function () {
+          try {
+            document.open();
+            document.write(build.html);
+            document.close();
+          } catch (error) {
+            reveal();
+          }
+        };
+
+        // Filet de sécurité : ne jamais laisser la page invisible.
+        setTimeout(reveal, 4000);
+
+        if (document.readyState === 'complete') apply();
+        else window.addEventListener('load', apply, { once: true });
+
+        // Retour arrière : l'ancien document revient de l'historique, on le
+        // remplace aussitôt par la version installée.
+        window.addEventListener('pageshow', function (event) {
+          if (event.persisted) apply();
+        });
+      })();
+    </script>
     <title>Siege Tactics — Hub méta R6</title>
     <link
       rel="icon"
@@ -2256,19 +2321,53 @@
         };
 
         const SIGHT_LABEL = {
-          'Iron Sight': 'Hausse',
-          '1x': '1x — point rouge / holo',
-          Magnified: 'Magnifié ≈2,5x',
-          Telescopic: 'Télescopique ≈3,5x',
-          '1.5x': 'Magnifié ≈2,5x',
-          '2x': 'Magnifié ≈2,5x',
-          '2.5x': 'Magnifié ≈2,5x',
-          '3x': 'Télescopique ≈3,5x',
-          '3.5x': 'Télescopique ≈3,5x',
-          '4x': 'Télescopique ≈3,5x',
+          'Iron Sight': 'Viseur mécanique',
+          '1x': '1x — point rouge / réflexe / holographique',
+          Magnified: 'Agrandissement 2,5x',
+          Telescopic: 'Télescopique 3,5x',
+          '1.5x': 'Agrandissement 1,5x',
+          '2x': 'Agrandissement 2x',
+          '2.5x': 'Agrandissement 2,5x',
+          '3x': 'Télescopique 3x',
+          '3.5x': 'Télescopique 3,5x',
+          '4x': 'Télescopique 4x',
         };
 
-        const ATT_KEY = { sights: 'Viseur', barrels: 'Bouche', grips: 'Poignée', under: 'Sous le canon' };
+        const BARREL_LABEL = {
+          Suppressor: 'Silencieux',
+          'Flash Hider': 'Cache-flamme',
+          'Muzzle Brake': 'Frein de bouche',
+          Compensator: 'Compensateur',
+          'Extended Barrel': 'Canon rallongé',
+        };
+
+        const GRIP_LABEL = {
+          'Vertical Grip': 'Poignée verticale',
+          'Angled Grip': 'Poignée inclinée',
+          'Horizontal Grip': 'Poignée horizontale',
+        };
+
+        const UNDER_LABEL = { 'Laser Sight': 'Laser' };
+
+        const ATT_LABEL = { sights: SIGHT_LABEL, barrels: BARREL_LABEL, grips: GRIP_LABEL, under: UNDER_LABEL };
+
+        /** Libellé français d'un accessoire, suffixe « (fixe) » conservé. */
+        function attachLabel(key, value) {
+          const raw = String(value == null ? '' : value).trim();
+          if (!raw) return '';
+          const fixed = /\(fixe\)$/i.test(raw);
+          const core = raw.replace(/\s*\(fixe\)$/i, '').trim();
+          const dict = ATT_LABEL[key] || {};
+          let label = dict[core];
+          if (!label) {
+            const lowered = core.toLowerCase();
+            const found = Object.keys(dict).find((entry) => entry.toLowerCase() === lowered);
+            label = found ? dict[found] : core;
+          }
+          return fixed ? label + ' (fixe)' : label;
+        }
+
+        const ATT_KEY = { sights: 'Viseur', barrels: 'Canon', grips: 'Poignée', under: 'Sous le canon' };
 
         /** Description courte des gadgets secondaires (utilité, pas de bio). */
         const GADGET_DESC = {
@@ -2428,10 +2527,10 @@
         }
 
         const ATT_GROUPS = [
-          ['sights', 'Viseurs', (value) => SIGHT_LABEL[value] || value],
-          ['barrels', 'Bouche / canons', (value) => value],
-          ['grips', 'Poignées', (value) => value],
-          ['under', 'Sous le canon / laser', (value) => value],
+          ['sights', 'Viseurs', (value) => attachLabel('sights', value)],
+          ['barrels', 'Canons / bouches', (value) => attachLabel('barrels', value)],
+          ['grips', 'Poignées', (value) => attachLabel('grips', value)],
+          ['under', 'Sous le canon / laser', (value) => attachLabel('under', value)],
         ];
 
         function attachmentGroups(weapon) {
@@ -2508,10 +2607,12 @@
         const opMetaState = {};
         const META_ATT_LABEL = [
           ['viseur', 'Viseur'],
-          ['bouche', 'Bouche'],
+          ['bouche', 'Canon'],
           ['poignee', 'Poignée'],
           ['sousCanon', 'Sous le canon'],
         ];
+
+        const META_ATT_KEY = { viseur: 'sights', bouche: 'barrels', poignee: 'grips', sousCanon: 'under' };
 
         function seasonName() {
           return (OPS_DB.season && OPS_DB.season.name) || 'saison en cours';
@@ -2587,7 +2688,7 @@
             META_ATT_LABEL.map(([key, label]) => {
               const value = closeName(weapon && weapon[key]);
               if (!value || value.toLowerCase() === 'aucun') return '';
-              return label + ' : ' + (key === 'viseur' ? SIGHT_LABEL[value] || value : value);
+              return label + ' : ' + attachLabel(META_ATT_KEY[key], value);
             })
               .filter(Boolean)
               .join(' · ');
@@ -2618,7 +2719,7 @@
           const attach = (obj) =>
             Object.entries(obj || {})
               .filter(([, value]) => value)
-              .map(([key, value]) => (ATT_KEY[key] || key) + ' : ' + (key === 'sights' ? SIGHT_LABEL[value] || String(value) : String(value)))
+              .map(([key, value]) => (ATT_KEY[key] || key) + ' : ' + attachLabel(key, value))
               .join(' · ');
           return {
             primary: { name: meta.primary || '—', detail: attach(meta.primaryAttach) },
@@ -3644,6 +3745,19 @@
 
         const CHANGELOG = [
           {
+            version: '1.3.1',
+            date: '2026-12-07',
+            groups: {
+              fix: [
+                'Les accessoires d’armes sont traduits en français : viseur mécanique, 1x point rouge / réflexe / holographique, agrandissement 2,5x, télescopique 3,5x, silencieux, cache-flamme, frein de bouche, compensateur, canon rallongé, poignées verticale / inclinée / horizontale, laser.',
+                'Au lancement, la version installée remplace le document avant le premier rendu : plus d’aperçu furtif de l’ancienne version, et le retour arrière réapplique la version installée au lieu de restaurer l’ancienne.',
+              ],
+              add: [],
+              change: [],
+              remove: [],
+            },
+          },
+          {
             version: '1.3.0',
             date: '2026-12-06',
             groups: {
@@ -4565,41 +4679,6 @@
           }
         }
 
-        /**
-         * Au démarrage : si un build téléchargé est plus récent que le fichier
-         * local, il remplace le document courant (redémarrage sur le nouveau code).
-         * Le remplacement n'est possible qu'une fois la page chargée : pendant le
-         * parsing, document.write() ajouterait le code au lieu de le remplacer.
-         */
-        function applyCachedBuildWhenReady() {
-          const build = store.get(KEYS.build, null);
-          if (!build || typeof build.html !== 'string' || !build.version) return;
-          if (compareVersions(build.version, VERSION) <= 0) return;
-
-          // Garde anti-boucle : un même build n'est appliqué qu'une fois par session.
-          let applied = [];
-          try {
-            applied = JSON.parse(sessionStorage.getItem(KEYS.applied) || '[]');
-          } catch {
-            applied = [];
-          }
-          if (applied.includes(build.version)) return;
-          try {
-            sessionStorage.setItem(KEYS.applied, JSON.stringify(applied.concat(build.version)));
-          } catch {
-            /* sessionStorage indisponible */
-          }
-
-          const apply = () => {
-            document.open();
-            document.write(build.html);
-            document.close();
-          };
-
-          if (document.readyState === 'complete') apply();
-          else window.addEventListener('load', apply, { once: true });
-        }
-
         /* ===================================================================
            8. AMORÇAGE
            =================================================================== */
@@ -4785,8 +4864,8 @@
         }
 
         function main() {
-          // Un build téléchargé plus récent remplacera le document après chargement.
-          applyCachedBuildWhenReady();
+          // Un build plus récent a déjà remplacé le document dans le <head>
+          // (voir le script d'amorçage) : rien à faire ici.
 
           loadGeneration();
           renderAgents();
